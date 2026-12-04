@@ -1262,7 +1262,7 @@ async function recoverAll(){let g=0;const srcs=[];try{['ng_bk_prev','ng_bk_last'
 function importMerge(d){if(!d||!Array.isArray(d.studs))throw 0;let add=0,g=0;
   d.studs.forEach(o=>{if(!o||!o.name)return;let st=DB.studs.find(x=>x.name.trim()===o.name.trim());
     if(!st){st=JSON.parse(JSON.stringify(o));if(DB.studs.some(x=>x.id===st.id))st.id=Date.now()+Math.floor(Math.random()*1000);delete st.prog.stkPending;DB.studs.push(st);add++;return;}
-    st.prog=st.prog||{};Object.entries(o.prog||{}).forEach(([k,v])=>{if(k==='stkPending'||k==='rhySet')return;if(typeof v==='number'?!(st.prog[k]>=v):(st.prog[k]==null&&v!=null)){st.prog[k]=v;g++;}});
+    st.prog=st.prog||{};Object.entries(o.prog||{}).forEach(([k,v])=>{if(k==='stkPending'||k==='rhySet'||k==='unlockAll')return;if(typeof v==='number'?!(st.prog[k]>=v):(st.prog[k]==null&&v!=null)){st.prog[k]=v;g++;}});
     if(Array.isArray(o.stickers)){st.stickers=st.stickers||[];o.stickers.forEach(x=>{const key=JSON.stringify(x);if(!st.stickers.some(y=>JSON.stringify(y)===key)){st.stickers.push(x);g++;}});}
     if(!st.avatar&&o.avatar)st.avatar=o.avatar;});
   snapDB(JSON.stringify(DB),true);saveDB();return [add,g];}
