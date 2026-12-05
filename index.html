@@ -571,7 +571,7 @@ function buildSong(def){
     const cl=def.clefs||[];notes.forEach(n=>{if(n.staff!=='b')return;let c='f';cl.forEach(([b,w])=>{if(n.beat>=b-1e-6)c=w;});n.c=c;});
     notes.sort((a,b)=>a.beat-b.beat||a.d-b.d);accShow(notes,def.meter||4);
     let lo=99,hi=-99,ylo=999,yhi=-999;notes.forEach(n=>{lo=Math.min(lo,n.d-(n.a<0?1:0));hi=Math.max(hi,n.d+(n.a>0?1:0));const y=nly(n)+(n.staff==='b'?GOFF:0);ylo=Math.min(ylo,y);yhi=Math.max(yhi,y);});
-    return {name:def.name,tempo:def.tempo,meter:def.meter||4,grand:true,notes,total:def.total||Math.max(...notes.map(n=>n.beat+n.dur)),bw:def.bw||100,clefs:cl,lo,hi,ylo,yhi};}
+    return {name:def.name,tempo:def.tempo,meter:def.meter||4,grand:true,notes,total:def.total||Math.max(...notes.map(n=>n.beat+n.dur)),bw:def.bw||100,clefs:cl,lo,hi,ylo,yhi,classic:def.t===4};}
   if(def.split){const v=parseVoice(def.split,'t');const notes=v.notes.filter(n=>!n.rest).map(n=>({...n,staff:n.d<7?'b':'t'}));return {name:def.name,tempo:def.tempo,meter:def.meter||4,grand:true,notes,total:v.total};}
   if(def.grand){const r=parseVoice(def.R,'t'),l=parseVoice(def.L,'b');
     const notes=r.notes.concat(l.notes).filter(n=>!n.rest).sort((a,b)=>a.beat-b.beat||a.d-b.d);return {name:def.name,tempo:def.tempo,meter:def.meter||4,grand:true,notes,total:Math.max(r.total,l.total)};}
@@ -676,7 +676,7 @@ function win(stars,title,sub,opts={}){
   $('replay').style.display=opts.replay?'':'none';$('toMenu').style.display=opts.menu?'':'none';$('winLegend').innerHTML=opts.legend?legendHtml(opts.legend):opts.rank?rankHtml():'';$('again').textContent=opts.againText||'再玩一次';$('nextBtn').style.display=opts.next?'':'none';
   $('win').classList.remove('hide');
 }
-function legendHtml(got){const rows=[[1,'正確率 60% 以上'],[2,'正確率 90% 以上'],[3,'100% 全部彈對（慢、中、快都可以）']];
+function legendHtml(got){const cl=(()=>{try{return !!curSong().classic;}catch(e){return false;}})();const rows=cl?[[1,'正確率 50% 以上'],[2,'正確率 75% 以上'],[3,'正確率 90% 以上（古典名曲）']]:[[1,'正確率 60% 以上'],[2,'正確率 90% 以上'],[3,'100% 全部彈對（慢、中、快都可以）']];
   return rows.map(([n,t])=>`<div class="lrow ${got&&got.stars>=n?'got':''}"><span>${miniStars(n).replace(/opacity:0\.2/g,'display:none')}</span>${t}</div>`).join('');}
 function info(html){$('info').innerHTML=html;}
 function beats(i){[...$('beats').children].forEach((d,k)=>{d.classList.toggle('on',k===i);d.style.display=k<(G.mt||4)?'':'none';});}
@@ -841,10 +841,15 @@ function planStems(list,X,LY,forceUp){const o={},beams=[];const ev={};
   evs.forEach(e=>{if(e.dur<1&&!e.items.some(([n])=>n.tie)){const k=e.staff+'|'+Math.floor(e.beat+1e-6);(byKey[k]=byKey[k]||[]).push(e);}});
   Object.values(byKey).forEach(arr=>{if(arr.length>=2)groups.push(arr);});
   const inG=new Set();groups.forEach(gr=>gr.forEach(e=>inG.add(e)));
-  const stemFor=(es,beamed)=>{const ys=[];es.forEach(e=>e.items.forEach(([n])=>ys.push(LY(n))));const avg=ys.reduce((a,b)=>a+b,0)/ys.length;const up=forceUp||avg>100;
+  const grandS=clefKey()==='grand'&&!forceUp;const SO=st=>st==='b'&&clefKey()==='grand'?GOFF:0;
+  const others=(st,b0,b1)=>{const r=[];list.forEach(([n])=>{if(n.rest||n.staff===st)return;if(n.beat>=b0-1e-6&&n.beat<b1-1e-6)r.push(LY(n)+SO(n.staff));});return r;};
+  const stemFor=(es,beamed)=>{const ys=[];es.forEach(e=>e.items.forEach(([n])=>ys.push(LY(n))));const avg=ys.reduce((a,b)=>a+b,0)/ys.length;let up=forceUp||avg>100;
+    if(grandS){const st=es[0].staff,so=SO(st),b0=es[0].beat,b1=Math.max(...es.map(e=>e.beat+Math.max(e.dur,.25)));const oy=others(st,b0,b1);
+      const hit=u=>{const t=(u?Math.min(...ys)-68:Math.max(...ys)+68)+so;return st==='t'?(!u&&oy.some(y=>y-16<t+8)):(u&&oy.some(y=>y+16>t-8));};
+      if(hit(up)&&!hit(!up))up=!up;}
     const tip=up?Math.min(...ys)-68:Math.max(...ys)+68;
     es.forEach(e=>e.items.forEach(([n,i])=>{o[i]=Object.assign(o[i]||{},{up,stemLen:Math.max(30,Math.abs(LY(n)-tip)),noFlag:beamed||(e.items.length>1&&e.items[0][1]!==i)});}));return {up,tip};};
-  evs.forEach(e=>{if(!inG.has(e)&&e.items.length>1)stemFor([e],false);});
+  evs.forEach(e=>{if(!inG.has(e)&&(e.items.length>1||grandS))stemFor([e],false);});
   groups.forEach(gr=>{const {up,tip}=stemFor(gr,true);const off=up?12.5:-12.5;const xs=gr.map(e=>X(e.beat)+off);const ty=tip+(gr[0].items[0][0].staff==='b'&&clefKey()==='grand'?GOFF:0);
     const bar=(x1,x2,lvl)=>{const y=up?ty+lvl*12:ty-lvl*12;const y1=up?y:y-6,y2=up?y+7:y+1;return `M${x1-1.5} ${y1}L${x2+1.5} ${y1}L${x2+1.5} ${y2}L${x1-1.5} ${y2}z`;};
     let d=bar(xs[0],xs[xs.length-1],0);
@@ -891,7 +896,7 @@ function songSetup(){
   G.ev=[];so.notes.forEach((nt,i)=>{if(nt.rest||nt.tie)return;const last=G.ev[G.ev.length-1];if(last&&last.beat===nt.beat)last.idx.push(i);else G.ev.push({beat:nt.beat,idx:[i]});});
   renderSong();
   if(S.mode==='practice'){say(so.grand?'左手右手都要看喔！':'跟著音符彈彈看！');highlightPractice();}
-  else{say(S.mode==='rhythm'&&S.learn?`${LESSONS[S.les||0][0]}：${LESSONS[S.les||0][2]}（${LESSONS[S.les||0][1]}）`:S.mode==='rhythm'?'有音符的地方按一下！':'按「開始」，會先聽一次示範喔！');info(`${so.name}　每分鐘 ${bpm()} 拍　<span style="font-weight:600;color:#b8a68c">三顆星：全部彈對</span>`);setOffset(G.fixX-14-X0);}
+  else{say(S.mode==='rhythm'&&S.learn?`${LESSONS[S.les||0][0]}：${LESSONS[S.les||0][2]}（${LESSONS[S.les||0][1]}）`:S.mode==='rhythm'?'有音符的地方按一下！':'按「開始」，會先聽一次示範喔！');info(`${so.name}　每分鐘 ${bpm()} 拍　<span style="font-weight:600;color:#b8a68c">${so.classic?'三顆星：彈對 90%・兩顆星 75%・一顆星 50%':'三顆星：全部彈對'}</span>`);setOffset(G.fixX-14-X0);}
 }
 function bpm(){return Math.round(curSong().tempo*TEMPOS[S.tempo].f);}
 function finalize(so){const tot={};so.notes.forEach(nt=>{const k=nt.staff||'t';tot[k]=tot[k]||0;nt.beat=tot[k];tot[k]+=nt.dur;});so.total=Math.max(...Object.values(tot));so.notes=so.notes.filter(n=>!(so.grand&&n.rest));so.notes.sort((a,b)=>a.beat-b.beat);return so;}
@@ -1081,10 +1086,10 @@ function performInput(m,src,t){
 }
 function finishPerform(){
   stopPerform();const so=curSong();const p=G.res.filter(r=>r==='perfect').length,g=G.res.filter(r=>r==='good').length,tot=G.res.filter(r=>r!=='rest').length;
-  const acc=(p+g)/(tot+(so.rhythm?(G.extra||0):0));const stars=acc>=1?3:acc>=.9?2:acc>=.6?1:0;if(so.rhythm&&acc>=1&&S.rlv!=='c'&&!S.learn)markProg('rhyok_'+(S.rlv||0),1);const key=so.rhythm?'rhy_'+(S.rlv||0):'perf_'+so.name+'_'+clefKey();const before=(CUR&&CUR.prog&&CUR.prog[key])||0;if(stars)markProg(key,stars);if(G.sess&&stars>before)G.sess.gains.push(`${so.name} ${stars}星`);
+  const acc=(p+g)/(tot+(so.rhythm?(G.extra||0):0));const TH=so.classic?[.9,.75,.5]:[1,.9,.6];const stars=acc>=TH[0]?3:acc>=TH[1]?2:acc>=TH[2]?1:0;if(so.rhythm&&acc>=1&&S.rlv!=='c'&&!S.learn)markProg('rhyok_'+(S.rlv||0),1);const key=so.rhythm?'rhy_'+(S.rlv||0):'perf_'+so.name+'_'+clefKey();const before=(CUR&&CUR.prog&&CUR.prog[key])||0;if(stars)markProg(key,stars);if(G.sess&&stars>before)G.sess.gains.push(`${so.name} ${stars}星`);
   info(`很準 ${p}　不錯 ${g}　錯過 ${tot-p-g}`+(so.rhythm&&G.extra?`　多打 ${G.extra}`:''));say(stars===3?'太棒了！':'彈完了！');
   const L=songList();const nextOpen=!so.rhythm&&before<1&&stars>=1&&S.song+1<L.length;
-  const tip=stars===3?'滿分！':stars===2?'再全部彈對就有三顆星':stars===1?'正確率 90% 以上可以拿兩顆星':'正確率 60% 以上就能拿到星星，再試一次';
+  const tip=so.classic?(stars===3?'太厲害了！':stars===2?'正確率 90% 以上就有三顆星':stars===1?'正確率 75% 以上可以拿兩顆星':'正確率 50% 以上就能拿到星星，再試一次'):stars===3?'滿分！':stars===2?'再全部彈對就有三顆星':stars===1?'正確率 90% 以上可以拿兩顆星':'正確率 60% 以上就能拿到星星，再試一次';
   win(stars,stars===3?'完美！':stars>=1?'很不錯喔！':'差一點點！',`正確率 ${Math.round(acc*100)}%　${tip}`+(nextOpen?`　解鎖新曲子〈${L[S.song+1].name}〉！`:''),{next:stars>=1||so.rhythm,legend:{stars},menu:!so.rhythm});
   if(stars===3&&before<3&&!so.rhythm&&CUR)setTimeout(()=>offerSticker(so.name),1600);
 }
