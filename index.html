@@ -658,6 +658,8 @@ piano.addEventListener('pointerdown',e=>{const k=e.target.closest('.w,.b');if(!k
 piano.addEventListener('contextmenu',e=>e.preventDefault());
 function foldKey(m){const[lo,hi]=kbRange();const a=midiOf(lo),b=midiOf(hi);while(m<a)m+=12;while(m>b)m-=12;return m;}
 function flashKey(m,cls,ms=180){const k=keyEls[foldKey(m)];if(!k)return;if(cls==='bad'){k.classList.remove('bad');void k.offsetWidth;}k.classList.add(cls);if(ms)setTimeout(()=>k.classList.remove(cls),ms);}
+function oneHand(){try{return curSong().classic&&S.hand&&S.hand!=='both'?S.hand:null;}catch(e){return null;}}
+function handOff(nt){const h=oneHand();return !!h&&nt.staff!==(h==='R'?'t':'b');}
 function nmid(nt){return midiOf(nt.d)+(nt.a||0);}
 function hintKey(d,a){const k=keyEls[midiOf(d)+(a||0)];if(k)k.classList.add('hint');}
 function clearKeys(){Object.values(keyEls).forEach(k=>k.classList.remove('ok','hint'));}
@@ -879,7 +881,7 @@ function showSongs(){const L=songList();const T=clefKey()==='grand'?GTIERS:TIERS
 function songSetup(){
   const L=songList();if(S.song>=L.length||!unlocked(S.song))S.song=0;const so=curSong();
   let h=S.mode==='rhythm'&&S.learn?LESSONS.map((l,i)=>`<button class="chip ${i===(S.les||0)?'on':''}" data-les="${i}">${l[0]}</button>`).join(''):S.mode==='rhythm'?`<button class="chip" id="lvBack">‹ 選關卡</button><span class="chip on">${S.rlv==='c'?'老師自訂':'第'+((S.rlv||0)+1)+'關 '+RLV[S.rlv||0]}</span>`+(S.rlv==='c'?`<button class="chip" id="rhyCustom">改拍子</button>`:'')+`<button class="chip" id="newRhy">換一個</button>`
-   :`<button class="chip" id="pickSong" style="display:flex;align-items:center;gap:5px;font-size:16px">${NOTEI}<span>${L[S.song].name}</span><span style="display:flex">${miniStars(bestStars(S.song))}</span></button>`+(L[S.song].random?`<button class="chip" id="newRhy">換一首</button>`:'')+clefChips();
+   :`<button class="chip" id="pickSong" style="display:flex;align-items:center;gap:5px;font-size:16px">${NOTEI}<span>${L[S.song].name}</span><span style="display:flex">${miniStars(bestStars(S.song))}</span></button>`+(L[S.song].random?`<button class="chip" id="newRhy">換一首</button>`:'')+clefChips()+(so.classic?`<span class="sep"></span>`+[['both','兩手一起'],['R','只練右手'],['L','只練左手']].map(([k,n])=>`<button class="chip ${(S.hand||'both')===k?'on':''}" data-hand="${k}">${n}</button>`).join(''):'');
   if(S.mode!=='practice')h+=`<span class="sep"></span>`+TEMPOS.map((t,i)=>`<button class="chip ${i===S.tempo?'on':''}" data-t="${i}">${t.name}</button>`).join('')+`<button class="chip go" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg><span>開始</span></button>`;
   if(S.mode!=='rhythm')h+=`<button class="chip" id="printBtn" title="印出樂譜" style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/></svg>列印</button>`;
   $('sub').innerHTML=h;bindClef();if($('lvBack')&&S.mode==='rhythm')$('lvBack').onclick=()=>showLevels('rhythm');if($('pickSong'))$('pickSong').onclick=showSongs;if($('printBtn'))$('printBtn').onclick=printSheet;
@@ -887,15 +889,16 @@ function songSetup(){
   $('sub').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rlv=+b.dataset.r;G.rhy=null;save();enterMode('rhythm');});
   if($('rhyCustom'))$('rhyCustom').onclick=()=>{S.rlv='c';save();showRhySet();};
   if($('newRhy'))$('newRhy').onclick=()=>{G.rhy=null;G.rand=null;enterMode(S.mode);};
+  $('sub').querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{S.hand=b.dataset.hand;save();enterMode(S.mode);});
   $('sub').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.song=+b.dataset.s;save();enterMode(S.mode);});
   $('sub').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tempo=+b.dataset.t;save();enterMode(S.mode);});
   if($('playBtn'))$('playBtn').onclick=()=>G.inDemo&&G.running?startPerform(false):G.running?stopPerform(true):startPerform(true);
   $('beats').style.visibility=S.mode!=='practice'?'visible':'hidden';G.mt=so.meter||4;beats(-1);
   $('listenTxt').textContent='聽示範';$('name').textContent='';
-  G.idx=0;G.wrong=0;G.exMin={};G.recOk={};G.res=so.notes.map(nt=>nt.rest||nt.tie?'rest':null);G.running=false;G.got=new Set();
-  G.ev=[];so.notes.forEach((nt,i)=>{if(nt.rest||nt.tie)return;const last=G.ev[G.ev.length-1];if(last&&last.beat===nt.beat)last.idx.push(i);else G.ev.push({beat:nt.beat,idx:[i]});});
+  G.idx=0;G.wrong=0;G.exMin={};G.recOk={};G.res=so.notes.map(nt=>nt.rest||nt.tie||handOff(nt)?'rest':null);G.running=false;G.got=new Set();
+  G.ev=[];so.notes.forEach((nt,i)=>{if(nt.rest||nt.tie||handOff(nt))return;const last=G.ev[G.ev.length-1];if(last&&last.beat===nt.beat)last.idx.push(i);else G.ev.push({beat:nt.beat,idx:[i]});});
   renderSong();
-  if(S.mode==='practice'){say(so.grand?'左手右手都要看喔！':'跟著音符彈彈看！');highlightPractice();}
+  if(S.mode==='practice'){say(oneHand()?(oneHand()==='R'?'先練右手！左手淡淡的不用彈':'先練左手！右手淡淡的不用彈'):so.grand?'左手右手都要看喔！':'跟著音符彈彈看！');highlightPractice();}
   else{say(S.mode==='rhythm'&&S.learn?`${LESSONS[S.les||0][0]}：${LESSONS[S.les||0][2]}（${LESSONS[S.les||0][1]}）`:S.mode==='rhythm'?'有音符的地方按一下！':'按「開始」，會先聽一次示範喔！');info(`${so.name}　每分鐘 ${bpm()} 拍　<span style="font-weight:600;color:#b8a68c">${so.classic?'三顆星：彈對 90%・兩顆星 75%・一顆星 50%':'三顆星：全部彈對'}</span>`);setOffset(G.fixX-14-X0);}
 }
 function bpm(){return Math.round(curSong().tempo*TEMPOS[S.tempo].f);}
@@ -955,7 +958,7 @@ function renderSong(){
     else if(nt.rest){if(grand){G.ng.push(null);return;}g=el('g',{style:'--c:#4a3b2a'},scroll);el('path',{class:'nf',d:`M${x+3} 76l9 11-6 8 8 11c-6-3-11-1-8 6-8-6-6-12 0-11l-9-11 7-7-4-5z`},g);}
     else{const ly=LYF(nt),oy=so.rhythm?0:staffOff(nt.staff);const o=Object.assign({rhythm:so.rhythm},PL.o[i]||{});if(so.rhythm){o.up=true;}
       if(nt.show!=null)o.acc=nt.show;if(nt.tr)o.tr=true;
-      g=drawNoteY(scroll,x,ly,oy,nt.dur,so.rhythm?'#4a3b2a':dColor(nt.d),o);
+      g=drawNoteY(scroll,x,ly,oy,nt.dur,so.rhythm?'#4a3b2a':dColor(nt.d),o);if(handOff(nt))g.style.opacity=.25;
       if(nt.tie){const pv=so.notes.slice(0,i).reverse().find(q=>!q.rest&&q.staff===nt.staff&&q.d===nt.d);if(pv){const x1=xb(pv.beat)+12,y1=ly+oy+16;el('path',{d:`M${x1} ${y1}Q${(x1+x-12)/2} ${y1+16} ${x-12} ${y1}`,stroke:'#4a3b2a','stroke-width':2.5,fill:'none'},scroll);}}}
     G.ng.push({g,x,y:(so.rhythm?100:LYF(nt)+staffOff(nt.staff))||100});});
   PL.beams.forEach(bm=>{const gA=G.ng[bm.i]&&G.ng[bm.i].g;if(gA)el('path',{class:'nf',d:bm.d},gA);});
@@ -1017,7 +1020,7 @@ function practiceInput(m,src){
     if(G.got.size<ev.idx.length){say('還有另一個音！');return;}
     if(G.idx%4===3||G.idx===G.ev.length-1){mood('happy');say(CHEERS[Math.floor(Math.random()*CHEERS.length)]);}else say('對！下一個～');
     G.idx++;G.advT=performance.now();
-    if(G.idx>=G.ev.length){markProg('prac_'+so.name+'_'+clefKey(),1);G.hl.setAttribute('opacity',0);info(`${so.name}　完成！`);happy();setTimeout(()=>win(3,`練完〈${so.name}〉了！`,'接下來要再練一次，還是挑戰跟著拍子彈？',{replay:true,menu:true,againText:'再練一次'}),700);}
+    if(G.idx>=G.ev.length){markProg('prac_'+so.name+'_'+clefKey()+(oneHand()?'_'+oneHand():''),1);G.hl.setAttribute('opacity',0);info(`${so.name}　完成！`);happy();setTimeout(()=>win(3,`練完〈${so.name}〉了！`,'接下來要再練一次，還是挑戰跟著拍子彈？',{replay:true,menu:true,againText:'再練一次'}),700);}
     else highlightPractice();
   }else if(ev.idx.some(i=>G.got.has(i)&&same(m,nmid(so.notes[i]),src))){/* repeat of already-got note in chord: ignore */}
   else{G.wrong++;flashKey(m,'bad',400);mood('oops');say(TRY[Math.min(G.wrong-1,2)]);if(G.wrong>=2)ev.idx.filter(i=>!G.got.has(i)).forEach(i=>hintKey(so.notes[i].d,so.notes[i].a));}
@@ -1053,14 +1056,15 @@ function accomp(so,t0,spb,dest){if(!accOn(so))return;const m=so.meter||4;const H
 /* ---------- PERFORM ---------- */
 function startPerform(demo=true){
   const a=audio();stopPerform();const so=curSong();
-  G.res=so.notes.map(nt=>nt.rest||nt.tie?'rest':null);renderSong();
+  G.res=so.notes.map(nt=>nt.rest||nt.tie||handOff(nt)?'rest':null);renderSong();
   const spb=60/bpm();const b=newBus();const MT=so.meter||4;
   let t0=a.currentTime+.35;G.demoT=null;
   const DL=demoLen(so);G.DL=DL;if(demo){const d0=t0;so.notes.forEach(nt=>{if(nt.rest||nt.tie||nt.beat>=DL)return;if(so.rhythm)click(d0+nt.beat*spb,false,b);else tone(nmid(nt),0,Math.max(.4,nt.dur*spb*.95),.28,b,d0+nt.beat*spb);});accomp(so,d0,spb,b);G.demoT=d0;if(DL===so.total)scheduleCount(so,d0,spb);t0=d0+DL*spb+1;}
   const st=t0+MT*spb;G.mt=MT;
   G.clk0=t0;G.clkN=MT+so.total;if(S.met&&!(so.rhythm&&mic.on))for(let k=0;k<MT+so.total;k++)click(t0+k*spb,k%MT===0,b);
   else for(let k=0;k<MT;k++)click(t0+k*spb,k===0,b);
-  if(S.mel&&!mic.on&&!so.rhythm)so.notes.forEach(nt=>!nt.rest&&tone(nmid(nt),0,Math.max(.4,nt.dur*spb*.95),.22,b,st+nt.beat*spb));
+  if(S.mel&&!mic.on&&!so.rhythm)so.notes.forEach(nt=>!nt.rest&&!handOff(nt)&&tone(nmid(nt),0,Math.max(.4,nt.dur*spb*.95),.22,b,st+nt.beat*spb));
+  if(oneHand()&&!mic.on)so.notes.forEach(nt=>{if(!nt.rest&&!nt.tie&&handOff(nt))tone(nmid(nt),0,Math.max(.3,nt.dur*spb*.95),.2,b,st+nt.beat*spb);});
   accomp(so,st,spb,b);
   G.spb=spb;G.st=st;G.running=true;G.extra=0;G.lastBeat=-99;
   $('playBtn').querySelector('span').textContent=demo?'跳過示範':'停止';G.inDemo=demo;
@@ -1086,12 +1090,12 @@ function performInput(m,src,t){
 }
 function finishPerform(){
   stopPerform();const so=curSong();const p=G.res.filter(r=>r==='perfect').length,g=G.res.filter(r=>r==='good').length,tot=G.res.filter(r=>r!=='rest').length;
-  const acc=(p+g)/(tot+(so.rhythm?(G.extra||0):0));const TH=so.classic?[.9,.75,.5]:[1,.9,.6];const stars=acc>=TH[0]?3:acc>=TH[1]?2:acc>=TH[2]?1:0;if(so.rhythm&&acc>=1&&S.rlv!=='c'&&!S.learn)markProg('rhyok_'+(S.rlv||0),1);const key=so.rhythm?'rhy_'+(S.rlv||0):'perf_'+so.name+'_'+clefKey();const before=(CUR&&CUR.prog&&CUR.prog[key])||0;if(stars)markProg(key,stars);if(G.sess&&stars>before)G.sess.gains.push(`${so.name} ${stars}星`);
+  const acc=(p+g)/(tot+(so.rhythm?(G.extra||0):0));const TH=so.classic?[.9,.75,.5]:[1,.9,.6];const stars=acc>=TH[0]?3:acc>=TH[1]?2:acc>=TH[2]?1:0;if(so.rhythm&&acc>=1&&S.rlv!=='c'&&!S.learn)markProg('rhyok_'+(S.rlv||0),1);const OH=oneHand();const key=so.rhythm?'rhy_'+(S.rlv||0):'perf_'+so.name+'_'+clefKey()+(OH?'_'+OH:'');const before=(CUR&&CUR.prog&&CUR.prog[key])||0;if(stars)markProg(key,stars);if(G.sess&&stars>before)G.sess.gains.push(`${so.name} ${stars}星`);
   info(`很準 ${p}　不錯 ${g}　錯過 ${tot-p-g}`+(so.rhythm&&G.extra?`　多打 ${G.extra}`:''));say(stars===3?'太棒了！':'彈完了！');
-  const L=songList();const nextOpen=!so.rhythm&&before<1&&stars>=1&&S.song+1<L.length;
+  const L=songList();const nextOpen=!so.rhythm&&!OH&&before<1&&stars>=1&&S.song+1<L.length;
   const tip=so.classic?(stars===3?'太厲害了！':stars===2?'正確率 90% 以上就有三顆星':stars===1?'正確率 75% 以上可以拿兩顆星':'正確率 50% 以上就能拿到星星，再試一次'):stars===3?'滿分！':stars===2?'再全部彈對就有三顆星':stars===1?'正確率 90% 以上可以拿兩顆星':'正確率 60% 以上就能拿到星星，再試一次';
-  win(stars,stars===3?'完美！':stars>=1?'很不錯喔！':'差一點點！',`正確率 ${Math.round(acc*100)}%　${tip}`+(nextOpen?`　解鎖新曲子〈${L[S.song+1].name}〉！`:''),{next:stars>=1||so.rhythm,legend:{stars},menu:!so.rhythm});
-  if(stars===3&&before<3&&!so.rhythm&&CUR)setTimeout(()=>offerSticker(so.name),1600);
+  win(stars,(OH?(OH==='R'?'右手 ':'左手 '):'')+(stars===3?'完美！':stars>=1?'很不錯喔！':'差一點點！'),(OH&&stars>=2?'分手練得很好，試試看雙手一起彈！　':'')+`正確率 ${Math.round(acc*100)}%　${tip}`+(nextOpen?`　解鎖新曲子〈${L[S.song+1].name}〉！`:''),{next:stars>=1||so.rhythm,legend:{stars},menu:!so.rhythm});
+  if(stars===3&&before<3&&!so.rhythm&&!OH&&CUR)setTimeout(()=>offerSticker(so.name),1600);
 }
 
 /* ---------- modes ---------- */
