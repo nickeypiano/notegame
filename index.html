@@ -730,7 +730,8 @@ function foldKey(m){const[lo,hi]=kbRange();const a=midiOf(lo),b=midiOf(hi);while
 function flashKey(m,cls,ms=180){const k=keyEls[foldKey(m)];if(!k)return;if(cls==='bad'){k.classList.remove('bad');void k.offsetWidth;}k.classList.add(cls);if(ms)setTimeout(()=>k.classList.remove(cls),ms);}
 function devKey(){const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/iPhone|iPod/.test(u))return 'iphone';if(/Android/.test(u))return /Mobile/.test(u)?'android-phone':'android-tablet';if(/Macintosh/.test(u))return 'mac';if(/Windows/.test(u))return 'windows';return 'other';}
 const DEVNAME={ipad:'iPad',iphone:'iPhone','android-phone':'Android 手機','android-tablet':'Android 平板',mac:'Mac 電腦',windows:'Windows 電腦',other:'這台裝置'};
-function micLat(){const L=(DB&&DB.micLat)||{};const x=L[devKey()];if(x&&typeof x.v==='number')return x.v;return S.micLat||0;}
+const LAT_DEF={ipad:.2,iphone:.2,'android-phone':.15,'android-tablet':.15,mac:.05,windows:.06,other:.06};
+function micLat(){const L=(DB&&DB.micLat)||{};const x=L[devKey()];if(x&&typeof x.v==='number')return x.v;if(typeof S.micLat==='number'&&S.micLat)return S.micLat;return LAT_DEF[devKey()]||0;}
 function setMicLat(v){DB.micLat=DB.micLat||{};DB.micLat[devKey()]={v,t:Date.now()};S.micLat=v;save();saveDB();}
 function oneHand(){try{return curSong().classic&&S.hand&&S.hand!=='both'?S.hand:null;}catch(e){return null;}}
 function handOff(nt){const h=oneHand();return !!h&&nt.staff!==(h==='R'?'t':'b');}
@@ -1180,8 +1181,9 @@ function startPerform(demo=true){
     setOffset(G.fixX-14-(xb(Math.max(bt,0))));
     const whole=Math.floor(bt);const MT=G.mt;if(whole!==G.lastBeat){G.lastBeat=whole;if(bt>=-MT){beats(((whole%MT)+MT)%MT);bird.classList.remove('nod');void bird.getBBox();bird.classList.add('nod');}
       if(bt<0&&bt>=-MT)say(['預備…1','2','3','4'][whole+MT]||'');else if(whole===0)say('開始！');}
-    so.notes.forEach((nt,i)=>{if(!G.res[i]&&bt>nt.beat+(G.winB?G.winB[i]:.5)){G.res[i]='miss';markNote(i,'miss');}});
-    if(bt>so.total+.5){finishPerform();return;}
+    const btJ=bt-(mic.on&&!so.rhythm?(micLat()+.12)/G.spb:0);
+    so.notes.forEach((nt,i)=>{if(!G.res[i]&&btJ>nt.beat+(G.winB?G.winB[i]:.5)){G.res[i]='miss';markNote(i,'miss');}});
+    if(btJ>so.total+.5){finishPerform();return;}
     G.raf=requestAnimationFrame(loop);};
   G.raf=requestAnimationFrame(loop);
 }
@@ -1317,10 +1319,15 @@ async function micStart(){
     micLoop();
   }catch(e){toast('這裡沒辦法使用麥克風。Claude 的預覽視窗會擋麥克風，請用下載的 HTML 檔在 Chrome／Safari 打開，並允許麥克風。',7000);}
 }
-function bandPeak(f){const bw=ac.sampleRate/8192;const fb=mic.fbuf;const lo=Math.max(2,Math.floor(f*Math.pow(2,-.5/12)/bw)),hi=Math.ceil(f*Math.pow(2,.5/12)/bw);let pk=-200,pi=-1;
-  for(let i=lo;i<=hi;i++)if(fb[i]>fb[i-1]&&fb[i]>=fb[i+1]&&fb[i]>pk){pk=fb[i];pi=i;}
-  if(pi<0)return[-200,0];const a=fb[pi-1],b=fb[pi],c=fb[pi+1];const off=(a-c)/(2*(a-2*b+c)||1);const fr=(pi+off)*bw;if(Math.abs(12*Math.log2(fr/f))>.35)return[-200,0];
-  const j0=Math.max(1,Math.floor(f*.85/bw)),j1=Math.ceil(f*1.15/bw);const arr=[];for(let i=j0;i<=j1;i++)if(Math.abs(i-pi)>3)arr.push(fb[i]);arr.sort((x,y)=>x-y);return [pk,arr[Math.floor(arr.length/2)]||-200];}
+function bandPeak(f){const bw=ac.sampleRate/8192;const fb=mic.fbuf;const N=fb.length-2;const lo=Math.max(2,Math.floor(f*Math.pow(2,-.5/12)/bw)),hi=Math.min(N,Math.ceil(f*Math.pow(2,.5/12)/bw));
+  const j0=Math.max(1,Math.floor(f*.85/bw)),j1=Math.min(N,Math.ceil(f*1.15/bw));
+  let pk=-200,pi=-1,bm=-200;for(let i=lo;i<=hi;i++){const v=fb[i];if(v>bm)bm=v;if(v>fb[i-1]&&v>=fb[i+1]&&v>pk){pk=v;pi=i;}}
+  if(!(bm>-200))bm=-200;
+  const arr=[];for(let i=j0;i<=j1;i++){if(pi>=0&&Math.abs(i-pi)<=3)continue;const v=fb[i];if(v>-200)arr.push(v);}arr.sort((x,y)=>x-y);let fl=arr.length?arr[Math.floor(arr.length/2)]:-200;
+  if(pi<0)return [Math.max(-200,Math.min(bm,fl+3)),fl];
+  const a=fb[pi-1],b=fb[pi],c=fb[pi+1];const den=(a-2*b+c);const off=isFinite(den)&&den!==0?(a-c)/(2*den):0;const fr=(pi+off)*bw;
+  if(!isFinite(fr)||Math.abs(12*Math.log2(fr/f))>.42)return [Math.max(-200,Math.min(bm,fl+3)),fl];
+  return [pk,fl];}
 function checkDyad(){mic.fan.getFloatFrequencyData(mic.fbuf);let mx=-200;for(let i=5;i<1200;i++)if(mic.fbuf[i]>mx)mx=mic.fbuf[i];
   const t=G.target;G.dyMin=G.dyMin||{};
   const ok=[t.d,t.d2].map(d=>{const f=440*Math.pow(2,(midiOf(d)-69)/12);const [p1,f1]=bandPeak(f);const [p2,f2]=bandPeak(f*2);
@@ -1332,20 +1339,21 @@ function checkDyad(){mic.fan.getFloatFrequencyData(mic.fbuf);let mx=-200;for(let
 function expNotes(){if(S.mode==='mtest')return mtExpect();if(S.mode==='read'){const t=G.target;if(!t||G.busy||t.d2!=null||ac.currentTime-(G.qT||0)<.08)return [];return [{k:'r'+(G.qT||0),d:t.d}];}
   const so=curSong();if(!so||!so.notes)return [];
   if(S.mode==='practice'){if(G.demoRun||!G.ev||G.idx>=G.ev.length)return [];return G.ev[G.idx].idx.filter(i=>!G.got.has(i)&&!so.notes[i].rest).map(i=>({k:'p'+G.idx+'_'+i,d:so.notes[i].d,a:so.notes[i].a||0,m:nmid(so.notes[i])}));}
-  if(S.mode==='perform'&&G.running&&!G.inDemo&&!so.rhythm){const bt=(ac.currentTime-G.st)/G.spb;const r=[];const lag=.45/G.spb,lead=.1/G.spb;so.notes.forEach((nt,i)=>{if(G.res[i]||nt.rest||nt.tie||handOff(nt))return;const w=G.winB?G.winB[i]:.45;if(nt.beat>=bt-w-lag&&nt.beat<=bt+w+lead)r.push({k:'f'+i,d:nt.d,a:nt.a||0,m:nmid(nt)});});return r;}
+  if(S.mode==='perform'&&G.running&&!G.inDemo&&!so.rhythm){const bt=(ac.currentTime-micLat()-G.st)/G.spb;const r=[];const lag=.45/G.spb,lead=.1/G.spb;so.notes.forEach((nt,i)=>{if(G.res[i]||nt.rest||nt.tie||handOff(nt))return;const w=G.winB?G.winB[i]:.45;if(nt.beat>=bt-w-lag&&nt.beat<=bt+w+lead)r.push({k:'f'+i,d:nt.d,a:nt.a||0,m:nmid(nt)});});return r;}
   return [];}
 function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
   mic.fan.getFloatFrequencyData(mic.fbuf);let mx=-200;for(let i=5;i<1200;i++)if(mic.fbuf[i]>mx)mx=mic.fbuf[i];
   G.exMin=G.exMin||{};mic.exOk=mic.exOk||{};const now=ac.currentTime;const acc=[],accK=[],accT=[];
   for(const e of ex){const m=e.m!=null?e.m:midiOf(e.d)+(e.a||0);const f=440*Math.pow(2,(m-69)/12);const [p1,f1]=bandPeak(f);const [p2,f2]=bandPeak(f*2);
-    const there=(p1-f1>12&&p1>mx-26)||(p2-f2>14&&p2>mx-22&&p1-f1>4&&p1>mx-45);const rm=(k,v)=>{const h=G.exMin[k]=Array.isArray(G.exMin[k])?G.exMin[k]:[];h.push([now,v]);while(h.length&&now-h[0][0]>.35)h.shift();let mn=v;for(const x of h)if(x[1]<mn)mn=x[1];return mn;};
+    let p3=-200,f3=0;if(f*3<5200){[p3,f3]=bandPeak(f*3);}const s1=p1-f1,s2=p2-f2,s3=p3-f3;
+    const there=(s1>12&&p1>mx-26)||(s2>14&&p2>mx-22&&((s1>4&&p1>mx-45)||s3>8))||(f<160&&s2>10&&s3>6&&Math.max(p2,p3)>mx-28);const rm=(k,v)=>{const h=G.exMin[k]=Array.isArray(G.exMin[k])?G.exMin[k]:[];h.push([now,v]);while(h.length&&now-h[0][0]>.35)h.shift();let mn=v;for(const x of h)if(x[1]<mn)mn=x[1];return mn;};
     G.exSeen=G.exSeen||{};if(G.exSeen[e.k]==null)G.exSeen[e.k]=now;const fresh=S.mode!=='practice'||now-G.exSeen[e.k]>.08;
     const P1=Math.max(p1,mx-60,-110),P2=Math.max(p2,mx-60,-110);const m1=rm(e.k+'a',P1),m2=rm(e.k+'b',P2);
-    const r1=P1-m1,r2=P2-m2;let r3=0;if(r2>=12&&r1<1.5&&f*3<5000){const [p3]=bandPeak(f*3);const P3=Math.max(p3,mx-60,-110);r3=P3-rm(e.k+'h',P3);}
-    let up=r1>=8||(r2>=12&&(r1>=1.5||r3>=8))||(r1>=1&&r2>=1&&r1+r2>=10);
+    const r1=P1-m1,r2=P2-m2;let r3=0;if(f*3<5200){const P3=Math.max(p3,mx-60,-110);r3=P3-rm(e.k+'h',P3);}
+    let up=r1>=8||(r2>=12&&(r1>=1.5||r3>=8))||(r1>=1&&r2>=1&&r1+r2>=10)||(s1<=4&&r2>=9&&r3>=6)||(f<160&&r2>=7&&r3>=5);
     const masked=m1>mx-34&&p1-f1>12;if(masked&&!up&&S.mode!=='read')up=(r1>=4&&r2>=2)||r1>=5.5;
     G.exRise=G.exRise||{};if((r1>=4&&p1-f1>6)||(r2>=6&&p2-f2>8)){if(G.exRise[e.k]==null)G.exRise[e.k]=now;}else if(r1<2&&r2<3)G.exRise[e.k]=null;
-    if(mic.dbg)mic.dbgEx.push([e.k,m,Math.round(p1-f1),Math.round(r1),Math.round(r2),Math.round(r3),there?1:0,up?1:0]);
+    if(mic.dbg)mic.dbgEx.push([e.k,m,Math.round(s1),Math.round(r1),Math.round(r2),Math.round(r3),there?1:0,up?1:0,Math.round(s2),Math.round(s3)]);
     const relax=ex.length>1&&now-(mic.chordT||-9)<.35&&!!mic.chordK&&mic.chordK.has(e.k);if(relax&&!up)up=r1>=3||r2>=5||(p1-f1>18&&p1>mx-20);
     if(S.mode==='read')up=r1>=7&&p1-f1>12&&p1>mx-30;
     if(f/2>=55){const [p0,f0]=bandPeak(f/2);const m0=rm(e.k+'c',p0);const fo=f/2;const subExp=ex.some(q=>{const qm=q.m!=null?q.m:midiOf(q.d)+(q.a||0);if(qm===m)return false;const fq=440*Math.pow(2,(qm-69)/12);for(let k=1;k<=6;k++)if(Math.abs(12*Math.log2(fo/(fq*k)))<.5)return true;return false;});if(up&&!subExp&&p0-f0>12&&p0-m0>=8&&p0>p1-12)up=false;}
@@ -1354,7 +1362,7 @@ function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
     G.exUp=G.exUp||{};if(there&&up){if(!mic.exOk[e.k])G.exUp[e.k]=now;}
     mic.exOk[e.k]=there&&up?(mic.exOk[e.k]||0)+1:0;
     if(mic.exOk[e.k]>=(relax?1:2)&&!acc.includes(m)){mic.exOk[e.k]=0;acc.push(m);accK.push(e.k);{const u=G.exUp[e.k]!=null?G.exUp[e.k]:now;const on=mic.onsetT||-9;accT.push(on>=u-.12&&on<=now?on-.01:u-.03);}}}
-  if(acc.length){mic.lastT=now;mic.lastEmit=acc[acc.length-1];mic.armed=false;mic.cnt=0;if(ex.length>acc.length){mic.chordT=now;mic.chordK=new Set(ex.map(q=>q.k).filter(k=>!accK.includes(k)));}$('heard').textContent=acc.map(x=>SOLFA[x%12]).join(' ');mic.via='spec';acc.forEach((x,i)=>input(x,'mic',accT[i]));mic.via='';return true;}
+  if(acc.length){mic.rn=(mic.rn||[]).filter(x=>now-x.t<2);acc.forEach(x=>mic.rn.push({m:x,t:now}));mic.lastT=now;mic.lastEmit=acc[acc.length-1];mic.armed=false;mic.cnt=0;if(ex.length>acc.length){mic.chordT=now;mic.chordK=new Set(ex.map(q=>q.k).filter(k=>!accK.includes(k)));}$('heard').textContent=acc.map(x=>SOLFA[x%12]).join(' ');mic.via='spec';acc.forEach((x,i)=>input(x,'mic',accT[i]));mic.via='';return true;}
   return false;}
 function micStop(){mic.on=false;if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(mic.raf);$('micBtn').classList.remove('live');$('micinfo').classList.remove('on');$('listen').style.display='';}
 function micLoop(){
@@ -1365,7 +1373,8 @@ function micLoop(){
   const rc=mic.recent||rms;mic.hist.push(rc);if(mic.hist.length>6)mic.hist.shift();
   const minR=Math.min(...mic.hist.slice(0,-1));
   const now=ac.currentTime;const gap=now-(mic.lastT||0);
-  if(rc>.018&&rc>minR*1.6){mic.onsetT=now;if(now-(mic.rstT||0)>.12){mic.rstT=now;mic.cand=-1;mic.cnt=0;mic.fh=[];}}
+  if(rc>.018&&rc>minR*1.6){mic.onsetT=now;mic.onR=Math.max(rc/Math.max(minR,1e-4),(now-(mic.onT2||0)<.06?mic.onR||0:0));mic.onT2=now;if(now-(mic.pkT0||-9)>.15){mic.pkT0=now;mic.pkR=rc;mic.pkT=now;}if(now-(mic.rstT||0)>.12){mic.rstT=now;mic.cand=-1;mic.cnt=0;mic.fh=[];}}
+  if(mic.pkT0&&now-mic.pkT0<.4&&rc>(mic.pkR||0)){mic.pkR=rc;mic.pkT=now;}
   if(rc>.02&&rc>minR*2.2&&now-(mic.lastT||0)>.15)mic.strongT=now;
   if(rc>.015&&rc>minR*1.4&&gap>.1){mic.armed=true;mic.armT=now;}
   if(mic.armed&&now-mic.armT>.5)mic.armed=false;
@@ -1375,8 +1384,11 @@ function micLoop(){
   if(S.mode==='rhythm'){if(mic.armed&&rc>.03){mic.armed=false;mic.lastT=now;input(71,'mic');}mic.raf=requestAnimationFrame(micLoop);return;}
   let m=-1,cents=99;if(f>60&&f<1150){const mf=69+12*Math.log2(f/440);m=Math.round(mf);cents=Math.abs(mf-m)*100;}
   mic.fh=(mic.fh||[]);mic.fh.push(f>0?f:0);if(mic.fh.length>4)mic.fh.shift();
-  const fs=mic.fh.slice(-3);const steady=fs.length===3&&fs.every(x=>x>0)&&Math.abs(1200*Math.log2(Math.max(...fs)/Math.min(...fs)))<25;
-  const pianoLike=m>0&&steady&&cents<35&&(mic.clar==null||mic.clar<(f<140?.2:.12));
+  const expMode=S.mode==='practice'||S.mode==='perform'||S.mode==='read'||S.mode==='mtest';
+  mic.fh2=(mic.fh2||[]);mic.fh2.push(f>0?f:0);if(mic.fh2.length>7)mic.fh2.shift();
+  const NS=expMode?5:3;const fs=mic.fh2.slice(-NS);const steady=fs.length===NS&&fs.every(x=>x>0)&&Math.abs(1200*Math.log2(Math.max(...fs)/Math.min(...fs)))<(expMode?16:25);
+  let lowOk=true;if(f>0&&f<120&&mic.fan){const [a2,b2]=bandPeak(f*2),[a3,b3]=bandPeak(f*3);lowOk=(a2-b2>8)&&(a3-b3>5);}
+  const pianoLike=m>0&&steady&&lowOk&&cents<35&&(mic.clar==null||mic.clar<(f<140?.2:.12));
   if(m>0&&m===mic.cand&&pianoLike)mic.cnt++;else{mic.cand=pianoLike?m:-1;mic.cnt=pianoLike?1:0;}
   if(performance.now()-(G.kbdT||0)<600){mic.raf=requestAnimationFrame(micLoop);return;}
   const newPc=mic.lastEmit==null||((m-mic.lastEmit)%12+12)%12!==0;
@@ -1386,7 +1398,13 @@ function micLoop(){
     if(now-(mic.strongT||0)>.25||(mic.strongT||0)<=(mic.lastT||0)||now-(mic.lastT||0)<.18)hold=true;
     if(S.mode==='read'&&G.target&&G.target.d2==null&&m!==midiOf(G.target.d))hold=true;
   }
-  if(!hold&&m>0&&((mic.cnt>=3&&mic.armed)||(mic.cnt>=6&&newPc&&gap>.15&&rc>.012))){
+  if(expMode&&m>0&&!hold){
+    // needs a real key strike: strong onset shortly before, not a voice glide or a decaying / held note
+    const strong=(mic.onsetT||-9)>now-.3&&(mic.onR||0)>=2.2;if(!strong)hold=true;if((mic.pkT||0)-(mic.pkT0||0)>.1)hold=true;
+    (mic.rn||[]).forEach(x=>{if(now-x.t>1.5)return;const dd=Math.abs(m-x.m);if((dd===0||dd===12||dd===19||dd===24)&&(mic.strongT||0)<=x.t+.08)hold=true;});
+  }
+  const fire=expMode?(mic.cnt>=NS&&mic.armed):((mic.cnt>=3&&mic.armed)||(mic.cnt>=6&&newPc&&gap>.15&&rc>.012));
+  if(!hold&&m>0&&fire){mic.rn=(mic.rn||[]).filter(x=>now-x.t<2);mic.rn.push({m,t:now});
     mic.armed=false;mic.lastT=now;mic.lastEmit=m;
     const ex=(S.mode==='practice'||S.mode==='perform')?expNotes():null;
     const ghost=(ex&&ex.length&&!ex.some(e=>(e.m!=null?e.m:midiOf(e.d)+(e.a||0))===m)&&G.recOk&&now-(G.recOk[m%12]||-9)<2.5);
