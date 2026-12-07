@@ -305,7 +305,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 .mt-bar{height:10px;background:#f3ead9;border-radius:6px;overflow:hidden}.mt-bar i{display:block;height:100%;width:0;background:#30a46c;transition:width .05s}
 .mt-got{display:flex;flex-wrap:wrap;gap:4px;min-height:30px;align-content:flex-start;overflow:auto;max-height:22vh}.mt-got span{padding:3px 8px;border-radius:10px;font-size:14px;font-weight:700;background:#eee}.mt-got .ok{background:#dff3e6;color:#1d7a47}.mt-got .no{background:#fde2e1;color:#c0392b}.mt-got .ex{background:#f3ead9;color:#8a6a45}
 .mt-state{margin-top:auto;font-size:clamp(16px,2.6vh,21px);font-weight:800;color:#5b5bd6;text-align:center}
-.mt-res{width:min(96vw,980px);background:#fff;border-radius:18px;box-shadow:0 4px 0 #ecd8b6;padding:12px 16px;overflow:auto;flex:1;margin-top:8px}
+.mt-res{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;width:min(96vw,980px);background:#fff;border-radius:18px;box-shadow:0 4px 0 #ecd8b6;padding:12px 16px;overflow:auto;flex:1;margin-top:8px}
 .mt-res table{width:100%;border-collapse:collapse;font-size:14px}.mt-res td,.mt-res th{border-bottom:1px solid #f0e4cf;padding:5px 4px;text-align:left;vertical-align:top}.mt-res .y{color:#1d7a47;font-weight:800}.mt-res .n{color:#c0392b;font-weight:800}
 .mt-res textarea{width:100%;min-height:60px;font-size:15px;border-radius:10px;border:2px solid #ecd8b6;padding:6px;font-family:inherit}
 @media (max-height:540px){.mt-main{gap:8px}.mt-staff svg{max-height:calc(100vh - 175px)}.mt-desc{font-size:13px}.mt-title{font-size:18px}}
@@ -498,7 +498,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
     </div>
   </div>
   <div class="mt-res" id="mtRes" style="display:none"></div>
-  <div class="fixbar" id="mtBar"><button class="btn sec" id="mtRedo">重來這一項</button><button class="btn sec" id="mtSkip">跳過</button><button class="btn" id="mtGo">開始</button><button class="btn sec" id="mtQuit">結束</button></div>
+  <div class="fixbar" id="mtBar"><button class="btn sec" id="mtRedo">重來這一項</button><button class="btn sec" id="mtSkip">跳過</button><button class="btn" id="mtGo">開始</button><button class="btn" id="mtCopy2" style="display:none">複製報告</button><a class="btn sec" id="mtFb2" href="https://claude.ai/artifact/39CzDvst7nsDd3EtKWHiva" target="_blank" rel="noopener" style="display:none;text-decoration:none">打開回報頁</a><button class="btn sec" id="mtQuit">結束</button></div>
 </div>
 <div class="overlay hide" id="teacher">
   <div class="big">學生管理</div>
@@ -515,7 +515,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
     <div class="row"><input id="newPin" inputmode="numeric" maxlength="4" placeholder="新密碼"><button class="chip" id="savePin">儲存</button></div>
     <div class="t">聲音偵測測試</div>
     <div class="note" style="margin-top:0">用真的鋼琴一項一項彈，檢查麥克風聽得準不準，最後產生一份報告給 Claude 調整。大約 6 分鐘。</div>
-    <div class="row"><button class="chip go" id="mtOpen">開始聲音偵測測試</button><span class="note" id="mtLatNote" style="margin:0"></span></div>
+    <div class="row"><button class="chip go" id="mtOpen">開始聲音偵測測試</button><button class="chip" id="mtLast" style="display:none">複製上次的測試報告</button><span class="note" id="mtLatNote" style="margin:0"></span></div>
     <div class="t">雲端同步（換裝置也能用）</div>
     <div id="cloudBox"></div>
     <div class="t">備份／換裝置</div>
@@ -1433,7 +1433,7 @@ function mtDrawStaff(st,hi){const svg=$('mtStaff');svg.innerHTML='';const oc=S.c
   S.clef=oc;
   const nm=groups.map(g=>g.map(x=>{const q=nm2(x);const n=mName(q.m);return n.zh+' '+n.en;}).join('＋'));
   $('mtNames').textContent=nm.length>4?nm.slice(0,4).join('  ')+' …':nm.join('  →  ');}
-function mtShow(){const st=MT_STEPS[T.i];$('mtStep').textContent=`第 ${T.i+1} / ${MT_STEPS.length} 項`;$('mtTitle').textContent=st.title;$('mtDesc').textContent=st.desc;
+function mtShow(){$('mtCopy2').style.display='none';$('mtFb2').style.display='none';const st=MT_STEPS[T.i];$('mtStep').textContent=`第 ${T.i+1} / ${MT_STEPS.length} 項`;$('mtTitle').textContent=st.title;$('mtDesc').textContent=st.desc;
   if(st.kind==='listen'){$('mtStaff').innerHTML='';$('mtNames').textContent=st.id==='talk'?'請說話，不要彈琴':'保持安靜';}else mtDrawStaff(st,null);
   $('mtGot').innerHTML='';$('mtState').textContent='準備好了就按「開始」';$('mtGo').textContent='開始';$('mtGo').style.display='';T.phase='idle';}
 function mtOpenUI(){S.prevMode=S.mode;S.mode='mtest';T.i=0;T.res=[];T.phase='idle';$('teacher').classList.add('hide');$('mtRes').style.display='none';document.querySelector('#mtOv .mt-main').style.display='';
@@ -1489,7 +1489,7 @@ function mtStats(){const R=T.res;const by=id=>R.find(r=>r.id===id);const singles
   lat.sort((a,b)=>a-b);const med=lat.length?lat[Math.floor(lat.length/2)]:null;
   const dl=[];singles.forEach(r=>{const e=r.ev.find(x=>x.ok);if(e)dl.push(e.d-e.t);});dl.sort((a,b)=>a-b);
   return {singles:singles.length,sOk,latMed:med,lat,detDelay:dl.length?dl[Math.floor(dl.length/2)]:null,falseQuiet:(by('quiet')||{ev:[]}).ev.length,falseTalk:(by('talk')||{ev:[]}).ev.length};}
-function mtResults(){T.phase='res';document.querySelector('#mtOv .mt-main').style.display='none';['mtRedo','mtSkip'].forEach(k=>$(k).style.display='none');$('mtGo').style.display='none';
+function mtResults(){T.phase='res';$('mtCopy2').style.display='';$('mtFb2').style.display='';document.querySelector('#mtOv .mt-main').style.display='none';['mtRedo','mtSkip'].forEach(k=>$(k).style.display='none');$('mtGo').style.display='none';
   $('mtStep').textContent='測試完成';$('mtTitle').textContent='聲音偵測測試結果';$('mtDesc').textContent='把報告複製起來，貼到回報頁（或直接貼給 Claude）。';
   const st=mtStats();const esc=x=>String(x).replace(/[<>&]/g,'');
   let h=`<div style="font-size:16px;line-height:1.7"><b>單音：</b>${st.sOk} / ${st.singles} 個偵測正確　<b>安靜時誤判：</b>${st.falseQuiet} 次　<b>說話時誤判：</b>${st.falseTalk} 次<br><b>偵測速度：</b>${st.detDelay!=null?'按下後大約 '+st.detDelay+' 毫秒認出來':'—'}　<b>跟節拍器的時間差：</b>${st.latMed!=null?(st.latMed>0?'晚 ':'早 ')+Math.abs(st.latMed)+' 毫秒（中位數）':'—'}</div>`;
@@ -1501,6 +1501,8 @@ function mtResults(){T.phase='res';document.querySelector('#mtOv .mt-main').styl
   <textarea id="mtCode" style="display:none;margin-top:6px" rows="3" readonly></textarea>`;
   $('mtRes').innerHTML=h;$('mtRes').style.display='';
   if($('mtApplyLat'))$('mtApplyLat').onclick=()=>{S.micLat=st.latMed/1000;save();toast('已設定演奏模式的麥克風時間校正：'+st.latMed+' 毫秒');mtResults();};
+  mtReport().then(c=>{try{localStorage.setItem('ng_mtlast',c);localStorage.setItem('ng_mtlastT',String(Date.now()));}catch(e){}});
+  $('mtCopy2').onclick=()=>$('mtCopy').click();
   $('mtCopy').onclick=async()=>{const code=await mtReport();$('mtCode').value=code;$('mtCode').style.display='';let ok=false;try{await navigator.clipboard.writeText(code);ok=true;}catch(e){}
     if(!ok){$('mtCode').select();try{ok=document.execCommand('copy');}catch(e){}}toast(ok?'報告已複製，到回報頁貼上就可以了':'請把下面框框裡的文字全部選起來複製');};
   $('mtAgain').onclick=()=>{T.i=0;T.res=[];$('mtRes').style.display='none';document.querySelector('#mtOv .mt-main').style.display='';['mtRedo','mtSkip'].forEach(k=>$(k).style.display='');mtShow();};
@@ -1513,7 +1515,9 @@ async function mtReport(){const st=mtStats();
   const txt=JSON.stringify(rep);
   try{if(window.CompressionStream){const cs=new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());let b='';for(let i=0;i<buf.length;i+=8192)b+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));return 'NG1:'+btoa(b);}}catch(e){}
   return 'NG0:'+btoa(unescape(encodeURIComponent(txt)));}
-$('mtOpen').onclick=mtOpenUI;$('mtGo').onclick=mtNext;$('mtQuit').onclick=()=>{if(T.res.length&&T.phase!=='res'){mtResults();}else mtClose();};
+$('mtOpen').onclick=mtOpenUI;
+$('mtLast').onclick=async()=>{let c='';try{c=localStorage.getItem('ng_mtlast')||'';}catch(e){}if(!c){toast('沒有上次的報告');return;}let ok=false;try{await navigator.clipboard.writeText(c);ok=true;}catch(e){}
+  if(!ok){const ta=document.createElement('textarea');ta.value=c;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy');}catch(e){}ta.remove();}toast(ok?'上次的報告已複製':'複製失敗');};$('mtGo').onclick=mtNext;$('mtQuit').onclick=()=>{if(T.res.length&&T.phase!=='res'){mtResults();}else mtClose();};
 $('mtRedo').onclick=()=>{T.running=false;clearTimeout(T.tm);mtShow();};$('mtSkip').onclick=()=>{T.running=false;clearTimeout(T.tm);if(T.i<MT_STEPS.length-1){T.i++;mtShow();}else mtResults();};
 
 /* ---------- students & progress ---------- */
@@ -1789,7 +1793,7 @@ function showRhySet(){const set=rhySet();$('rsList').innerHTML=RUNITS.map(u=>`<b
   const easy=!(CUR&&CUR.prog&&CUR.prog.rhyEasy===false);$('rsEasy').innerHTML=`<button class="chip ${easy?'on':''}" data-v="1">附點只放在第1～2拍或第3～4拍，而且不連續（建議）</button><button class="chip ${easy?'':'on'}" data-v="0">附點自由出現</button>`;
   $('rsEasy').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{$('rsEasy').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));});$('rsWho').textContent=CUR?`幫 ${CUR.name} 選要練習的拍子（會記住）`:'';$('rhySetOv').classList.remove('hide');}
 $('rsOk')&&0;
-document.addEventListener('touchmove',e=>{const ov=e.target.closest('.overlay');if(!ov||ov.scrollHeight<=ov.clientHeight)e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{let n=e.target;while(n&&n!==document.body&&n.nodeType===1){if(n.scrollHeight>n.clientHeight+2){const oy=getComputedStyle(n).overflowY;if(oy==='auto'||oy==='scroll'||n.classList.contains('overlay'))return;}n=n.parentElement;}e.preventDefault();},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 let _downBtn=null;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,label.chip');_downBtn=b&&!b.closest('.piano')&&b.id!=='drum'?b:null;},true);
@@ -1818,7 +1822,7 @@ function drawCloud(){const b=$('cloudBox');if(!b)return;
       }catch(e){toast('連不上雲端');}};
   }else{b.innerHTML=`<div class="note" style="margin-top:0">每台平板／電腦都用同一組帳號密碼登入，打開就是最新進度。密碼忘記就找不回雲端資料，請記好。</div><div class="row"><input id="cloudAcct" placeholder="帳號（例如 fang-piano）" autocapitalize="off" autocomplete="username"><input id="cloudPw" type="password" placeholder="密碼" autocomplete="current-password"><button class="chip go" id="cloudIn">登入／建立</button></div><div class="note" id="cloudSt">${CL.st||''}</div>`;
     $('cloudIn').onclick=()=>cloudLogin($('cloudAcct').value,$('cloudPw').value);}}
-function drawTeacher(){drawCloud();
+function drawTeacher(){drawCloud();try{const lt=localStorage.getItem('ng_mtlastT');const b=$('mtLast');if(b&&lt){b.style.display='';const d=new Date(+lt);b.textContent=`複製上次的測試報告（${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}）`;}}catch(e){}
   $('tlist').innerHTML=DB.studs.length?DB.studs.map((st,i)=>{
     return `<div class="trow"><div class="av" style="background:${st.color}">${st.name.slice(0,1)}</div><div class="nm">${st.name}</div>
     <div class="st">曲子星星 ${totalStars(st)} 顆・貼紙 ${(st.stickers||[]).length} 張</div>
