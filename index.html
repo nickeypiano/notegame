@@ -728,6 +728,10 @@ piano.addEventListener('pointerdown',e=>{const k=e.target.closest('.w,.b');if(!k
 piano.addEventListener('contextmenu',e=>e.preventDefault());
 function foldKey(m){const[lo,hi]=kbRange();const a=midiOf(lo),b=midiOf(hi);while(m<a)m+=12;while(m>b)m-=12;return m;}
 function flashKey(m,cls,ms=180){const k=keyEls[foldKey(m)];if(!k)return;if(cls==='bad'){k.classList.remove('bad');void k.offsetWidth;}k.classList.add(cls);if(ms)setTimeout(()=>k.classList.remove(cls),ms);}
+function devKey(){const u=navigator.userAgent||'';if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ipad';if(/iPhone|iPod/.test(u))return 'iphone';if(/Android/.test(u))return /Mobile/.test(u)?'android-phone':'android-tablet';if(/Macintosh/.test(u))return 'mac';if(/Windows/.test(u))return 'windows';return 'other';}
+const DEVNAME={ipad:'iPad',iphone:'iPhone','android-phone':'Android 手機','android-tablet':'Android 平板',mac:'Mac 電腦',windows:'Windows 電腦',other:'這台裝置'};
+function micLat(){const L=(DB&&DB.micLat)||{};const x=L[devKey()];if(x&&typeof x.v==='number')return x.v;return S.micLat||0;}
+function setMicLat(v){DB.micLat=DB.micLat||{};DB.micLat[devKey()]={v,t:Date.now()};S.micLat=v;save();saveDB();}
 function oneHand(){try{return curSong().classic&&S.hand&&S.hand!=='both'?S.hand:null;}catch(e){return null;}}
 function handOff(nt){const h=oneHand();return !!h&&nt.staff!==(h==='R'?'t':'b');}
 function nmid(nt){return midiOf(nt.d)+(nt.a||0)+(nt.o?12:0);}
@@ -760,7 +764,7 @@ function input(m,src,tj){
   audio();
   if(src==='kbd'||src==='key')tone(m);
   flashKey(m,'down',220);
-  const t=ac?(src==='mic'?(tj!=null?tj:(mic.onsetT&&ac.currentTime-mic.onsetT<.22?mic.onsetT-.02:ac.currentTime-.1))-(S.micLat||0):ac.currentTime):0;
+  const t=ac?(src==='mic'?(tj!=null?tj:(mic.onsetT&&ac.currentTime-mic.onsetT<.22?mic.onsetT-.02:ac.currentTime-.1))-micLat():ac.currentTime):0;
   if(S.mode==='read')readInput(m,src);else if(S.mode==='practice')practiceInput(m,src);else performInput(m,src,t);
 }
 const same=(m,target,src)=>src==='drum'||src==='kbd'||src==='key'?m===target:m===target;
@@ -1493,14 +1497,14 @@ function mtResults(){T.phase='res';$('mtCopy2').style.display='';$('mtFb2').styl
   $('mtStep').textContent='測試完成';$('mtTitle').textContent='聲音偵測測試結果';$('mtDesc').textContent='把報告複製起來，貼到回報頁（或直接貼給 Claude）。';
   const st=mtStats();const esc=x=>String(x).replace(/[<>&]/g,'');
   let h=`<div style="font-size:16px;line-height:1.7"><b>單音：</b>${st.sOk} / ${st.singles} 個偵測正確　<b>安靜時誤判：</b>${st.falseQuiet} 次　<b>說話時誤判：</b>${st.falseTalk} 次<br><b>偵測速度：</b>${st.detDelay!=null?'按下後大約 '+st.detDelay+' 毫秒認出來':'—'}　<b>跟節拍器的時間差：</b>${st.latMed!=null?(st.latMed>0?'晚 ':'早 ')+Math.abs(st.latMed)+' 毫秒（中位數）':'—'}</div>`;
-  if(st.latMed!=null)h+=`<div class="row" style="margin:6px 0"><button class="chip" id="mtApplyLat">把演奏模式的時間校正設成 ${st.latMed} 毫秒</button><span class="note" style="margin:0">目前：${Math.round((S.micLat||0)*1000)} 毫秒</span></div>`;
+  if(st.latMed!=null)h+=`<div class="row" style="margin:6px 0"><button class="chip" id="mtApplyLat">把 ${DEVNAME[devKey()]} 的時間校正設成 ${st.latMed} 毫秒</button><span class="note" style="margin:0">目前：${Math.round(micLat()*1000)} 毫秒（同一帳號的 ${DEVNAME[devKey()]} 都會套用）</span></div>`;
   h+='<table><tr><th>項目</th><th>結果</th><th>偵測到</th></tr>'+MT_STEPS.map(s=>{const r=T.res.find(x=>x.id===s.id);if(!r)return `<tr><td>${esc(s.title)}</td><td>跳過</td><td></td></tr>`;
     return `<tr><td>${esc(s.title)}</td><td class="${r.ok?'y':'n'}">${r.ok?'✓':'✗'}${r.extra?` <span style="color:#e07b00">（多 ${r.extra}）</span>`:''}</td><td>${r.ev.map(e=>{const n=mName(e.m);return (e.ok?'':'<s>')+n.en+(e.off!=null?`(${e.off>0?'+':''}${e.off})`:'')+(e.ok?'':'</s>');}).join(' ')||'—'}</td></tr>`;}).join('')+'</table>';
   h+=`<div class="t" style="margin-top:10px">老師的感覺（選填）：哪裡最常聽錯？用哪台平板、放在哪裡？</div><textarea id="mtNote" placeholder="例如：iPad 放在譜架上；低音區常常聽不到；彈很快的時候會漏音…"></textarea>
   <div class="row" style="margin-top:8px"><button class="btn" id="mtCopy">複製報告</button><a class="btn sec" id="mtFb" href="${MT_FEEDBACK_URL}" target="_blank" rel="noopener" style="text-decoration:none">打開回報頁</a><button class="btn sec" id="mtAgain">重新測試</button><button class="btn sec" id="mtDone">完成</button></div>
   <textarea id="mtCode" style="display:none;margin-top:6px" rows="3" readonly></textarea>`;
   $('mtRes').innerHTML=h;$('mtRes').style.display='';
-  if($('mtApplyLat'))$('mtApplyLat').onclick=()=>{S.micLat=st.latMed/1000;save();toast('已設定演奏模式的麥克風時間校正：'+st.latMed+' 毫秒');mtResults();};
+  if($('mtApplyLat'))$('mtApplyLat').onclick=()=>{setMicLat(st.latMed/1000);toast(`已設定所有 ${DEVNAME[devKey()]} 的時間校正：${st.latMed} 毫秒`+(CL.c?'（已同步到雲端）':''));mtResults();};
   mtReport().then(c=>{try{localStorage.setItem('ng_mtlast',c);localStorage.setItem('ng_mtlastT',String(Date.now()));}catch(e){}});
   $('mtCopy2').onclick=()=>$('mtCopy').click();
   $('mtCopy').onclick=async()=>{const code=await mtReport();$('mtCode').value=code;$('mtCode').style.display='';let ok=false;try{await navigator.clipboard.writeText(code);ok=true;}catch(e){}
@@ -1509,7 +1513,7 @@ function mtResults(){T.phase='res';$('mtCopy2').style.display='';$('mtFb2').styl
   $('mtDone').onclick=mtClose;}
 async function mtReport(){const st=mtStats();
   const res=T.res.map(r=>{let fr=r.fr.map(x=>{const y=x.slice();if(Array.isArray(y[9])&&!y[9].length)y.length=9;return y;});if(r.ok&&!r.extra&&r.ev.length){const t1=r.ev[0].t-400,t2=r.ev[r.ev.length-1].d+600;fr=fr.filter(x=>x[0]>=t1&&x[0]<=t2);}return {...r,fr};});
-  const rep={v:1,app:'notegame',at:new Date().toISOString(),ua:navigator.userAgent,sr:ac?ac.sampleRate:0,bl:ac&&ac.baseLatency||0,ol:ac&&ac.outputLatency||0,micLat:S.micLat||0,
+  const rep={v:1,app:'notegame',at:new Date().toISOString(),ua:navigator.userAgent,sr:ac?ac.sampleRate:0,bl:ac&&ac.baseLatency||0,ol:ac&&ac.outputLatency||0,micLat:micLat(),dev:devKey(),
     fields:{fr:'[ms,f0Hz,yinCMND%,rms*1e4,recent*1e4,onset,cand,cnt,armed,[expected:[key,midi,peakOverFloor,rise1,rise2,rise3,there,up]]]',ev:'t=judged onset ms, d=detected ms, via=spec|yin'},
     stats:st,note:($('mtNote')&&$('mtNote').value||'').slice(0,2000),res};
   const txt=JSON.stringify(rep);
@@ -1542,6 +1546,7 @@ function syncMerge(L,R){const out=JSON.parse(JSON.stringify(R));const del=[...ne
     Object.entries(o.prog||{}).forEach(([k,v])=>{if(k==='unlockAll')return;if(typeof v==='number'){if(!(st.prog[k]>=v))st.prog[k]=v;}else if(st.prog[k]==null)st.prog[k]=v;});
     if(Array.isArray(o.stickers)){st.stickers=st.stickers||[];o.stickers.forEach(x=>{const key=JSON.stringify(x);if(!st.stickers.some(y=>JSON.stringify(y)===key))st.stickers.push(x);});}});
   if((L.mt||0)>(R.mt||0)){['pin','minutes','cap'].forEach(k=>{if(L[k]!==undefined)out[k]=L[k];});out.mt=L.mt;}
+  {const ml={...(R.micLat||{})};Object.entries(L.micLat||{}).forEach(([k,v])=>{if(!ml[k]||(v&&v.t>(ml[k].t||0)))ml[k]=v;});out.micLat=ml;}
   return out;}
 function useDB(d){const cid=CUR&&!CUR.guest?CUR.id:null;DB=Object.assign({studs:[],pin:'0000',minutes:5},d);saveLocal();
   if(cid!=null){const n=DB.studs.find(x=>x.id===cid);if(n)CUR=n;}
@@ -1602,6 +1607,7 @@ function importMerge(d){if(!d||!Array.isArray(d.studs))throw 0;let add=0,g=0;
     st.prog=st.prog||{};Object.entries(o.prog||{}).forEach(([k,v])=>{if(k==='stkPending'||k==='rhySet'||k==='unlockAll')return;if(typeof v==='number'?!(st.prog[k]>=v):(st.prog[k]==null&&v!=null)){st.prog[k]=v;g++;}});
     if(Array.isArray(o.stickers)){st.stickers=st.stickers||[];o.stickers.forEach(x=>{const key=JSON.stringify(x);if(!st.stickers.some(y=>JSON.stringify(y)===key)){st.stickers.push(x);g++;}});}
     if(!st.avatar&&o.avatar)st.avatar=o.avatar;});
+  if(d.micLat){DB.micLat=DB.micLat||{};Object.entries(d.micLat).forEach(([k,v])=>{if(v&&(!DB.micLat[k]||v.t>(DB.micLat[k].t||0)))DB.micLat[k]=v;});}
   snapDB(JSON.stringify(DB),true);saveDB();return [add,g];}
 function saveDB(){saveLocal();if(CL.c){CL.c.dirty=true;setCloud(CL.c);cloudSoon();}}
 function saveLocal(){const t=JSON.stringify(DB);try{localStorage.setItem('ng_db',t);}catch(e){}idbSet('ng_db',t);snapDB(t);
@@ -1822,7 +1828,7 @@ function drawCloud(){const b=$('cloudBox');if(!b)return;
       }catch(e){toast('連不上雲端');}};
   }else{b.innerHTML=`<div class="note" style="margin-top:0">每台平板／電腦都用同一組帳號密碼登入，打開就是最新進度。密碼忘記就找不回雲端資料，請記好。</div><div class="row"><input id="cloudAcct" placeholder="帳號（例如 fang-piano）" autocapitalize="off" autocomplete="username"><input id="cloudPw" type="password" placeholder="密碼" autocomplete="current-password"><button class="chip go" id="cloudIn">登入／建立</button></div><div class="note" id="cloudSt">${CL.st||''}</div>`;
     $('cloudIn').onclick=()=>cloudLogin($('cloudAcct').value,$('cloudPw').value);}}
-function drawTeacher(){drawCloud();try{const lt=localStorage.getItem('ng_mtlastT');const b=$('mtLast');if(b&&lt){b.style.display='';const d=new Date(+lt);b.textContent=`複製上次的測試報告（${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}）`;}}catch(e){}
+function drawTeacher(){drawCloud();try{const ln=$('mtLatNote');if(ln){const v=Math.round(micLat()*1000);ln.textContent=`${DEVNAME[devKey()]} 的時間校正：${v} 毫秒`;}}catch(e){}try{const lt=localStorage.getItem('ng_mtlastT');const b=$('mtLast');if(b&&lt){b.style.display='';const d=new Date(+lt);b.textContent=`複製上次的測試報告（${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}）`;}}catch(e){}
   $('tlist').innerHTML=DB.studs.length?DB.studs.map((st,i)=>{
     return `<div class="trow"><div class="av" style="background:${st.color}">${st.name.slice(0,1)}</div><div class="nm">${st.name}</div>
     <div class="st">曲子星星 ${totalStars(st)} 顆・貼紙 ${(st.stickers||[]).length} 張</div>
