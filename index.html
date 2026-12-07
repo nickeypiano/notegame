@@ -1324,10 +1324,10 @@ function bandPeak(f){const bw=ac.sampleRate/8192;const fb=mic.fbuf;const N=fb.le
   let pk=-200,pi=-1,bm=-200;for(let i=lo;i<=hi;i++){const v=fb[i];if(v>bm)bm=v;if(v>fb[i-1]&&v>=fb[i+1]&&v>pk){pk=v;pi=i;}}
   if(!(bm>-200))bm=-200;
   const arr=[];for(let i=j0;i<=j1;i++){if(pi>=0&&Math.abs(i-pi)<=3)continue;const v=fb[i];if(v>-200)arr.push(v);}arr.sort((x,y)=>x-y);let fl=arr.length?arr[Math.floor(arr.length/2)]:-200;
-  if(pi<0)return [Math.max(-200,Math.min(bm,fl+3)),fl];
+  if(pi<0)return [Math.max(-200,Math.min(bm,fl+3)),fl,NaN];
   const a=fb[pi-1],b=fb[pi],c=fb[pi+1];const den=(a-2*b+c);const off=isFinite(den)&&den!==0?(a-c)/(2*den):0;const fr=(pi+off)*bw;
-  if(!isFinite(fr)||Math.abs(12*Math.log2(fr/f))>.42)return [Math.max(-200,Math.min(bm,fl+3)),fl];
-  return [pk,fl];}
+  if(!isFinite(fr)||Math.abs(12*Math.log2(fr/f))>.42)return [Math.max(-200,Math.min(bm,fl+3)),fl,NaN];
+  return [pk,fl,fr];}
 function checkDyad(){mic.fan.getFloatFrequencyData(mic.fbuf);let mx=-200;for(let i=5;i<1200;i++)if(mic.fbuf[i]>mx)mx=mic.fbuf[i];
   const t=G.target;G.dyMin=G.dyMin||{};
   const ok=[t.d,t.d2].map(d=>{const f=440*Math.pow(2,(midiOf(d)-69)/12);const [p1,f1]=bandPeak(f);const [p2,f2]=bandPeak(f*2);
@@ -1344,8 +1344,11 @@ function expNotes(){if(S.mode==='mtest')return mtExpect();if(S.mode==='read'){co
 function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
   mic.fan.getFloatFrequencyData(mic.fbuf);let mx=-200;for(let i=5;i<1200;i++)if(mic.fbuf[i]>mx)mx=mic.fbuf[i];
   G.exMin=G.exMin||{};mic.exOk=mic.exOk||{};const now=ac.currentTime;const acc=[],accK=[],accT=[];
-  for(const e of ex){const m=e.m!=null?e.m:midiOf(e.d)+(e.a||0);const f=440*Math.pow(2,(m-69)/12);const [p1,f1]=bandPeak(f);const [p2,f2]=bandPeak(f*2);
-    let p3=-200,f3=0;if(f*3<5200){[p3,f3]=bandPeak(f*3);}const s1=p1-f1,s2=p2-f2,s3=p3-f3;
+  for(const e of ex){const m=e.m!=null?e.m:midiOf(e.d)+(e.a||0);const f=440*Math.pow(2,(m-69)/12);const [p1,f1,q1]=bandPeak(f);const [p2,f2,q2]=bandPeak(f*2);
+    let p3=-200,f3=0,q3=NaN;if(f*3<5200){[p3,f3,q3]=bandPeak(f*3);}const s1=p1-f1,s2=p2-f2,s3=p3-f3;
+    // pitch steadiness of the partial we rely on (a voice glides, a piano string does not)
+    const qf=s1>8&&isFinite(q1)?q1:s2>10&&isFinite(q2)?q2/2:isFinite(q3)?q3/3:NaN;G.exF=G.exF||{};const fh=G.exF[e.k]=(G.exF[e.k]||[]).filter(x=>now-x[0]<.16);fh.push([now,isFinite(qf)?1200*Math.log2(qf/f):NaN]);
+    const NF=S.mode==='read'?5:3;const fv=fh.slice(-NF).map(x=>x[1]);const steadyP=fv.length>=NF&&fv.every(isFinite)&&(Math.max(...fv)-Math.min(...fv))<(S.mode==='read'?12:20)&&(S.mode!=='read'||Math.abs(fv.reduce((a,b)=>a+b,0)/fv.length)<32);
     const there=(s1>12&&p1>mx-26)||(s2>14&&p2>mx-22&&((s1>4&&p1>mx-45)||s3>8))||(f<160&&s2>10&&s3>6&&Math.max(p2,p3)>mx-28);const rm=(k,v)=>{const h=G.exMin[k]=Array.isArray(G.exMin[k])?G.exMin[k]:[];h.push([now,v]);while(h.length&&now-h[0][0]>.35)h.shift();let mn=v;for(const x of h)if(x[1]<mn)mn=x[1];return mn;};
     G.exSeen=G.exSeen||{};if(G.exSeen[e.k]==null)G.exSeen[e.k]=now;const fresh=S.mode!=='practice'||now-G.exSeen[e.k]>.08;
     const P1=Math.max(p1,mx-60,-110),P2=Math.max(p2,mx-60,-110);const m1=rm(e.k+'a',P1),m2=rm(e.k+'b',P2);
@@ -1353,9 +1356,13 @@ function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
     let up=r1>=8||(r2>=12&&(r1>=1.5||r3>=8))||(r1>=1&&r2>=1&&r1+r2>=10)||(s1<=4&&r2>=9&&r3>=6)||(f<160&&r2>=7&&r3>=5);
     const masked=m1>mx-34&&p1-f1>12;if(masked&&!up&&S.mode!=='read')up=(r1>=4&&r2>=2)||r1>=5.5;
     G.exRise=G.exRise||{};if((r1>=4&&p1-f1>6)||(r2>=6&&p2-f2>8)){if(G.exRise[e.k]==null)G.exRise[e.k]=now;}else if(r1<2&&r2<3)G.exRise[e.k]=null;
-    if(mic.dbg)mic.dbgEx.push([e.k,m,Math.round(s1),Math.round(r1),Math.round(r2),Math.round(r3),there?1:0,up?1:0,Math.round(s2),Math.round(s3)]);
+    if(mic.dbg)mic.dbgEx.push([e.k,m,Math.round(s1),Math.round(r1),Math.round(r2),Math.round(r3),there?1:0,up?1:0,Math.round(s2),Math.round(s3),isFinite(fh[fh.length-1][1])?Math.round(fh[fh.length-1][1]):null]);
     const relax=ex.length>1&&now-(mic.chordT||-9)<.35&&!!mic.chordK&&mic.chordK.has(e.k);if(relax&&!up)up=r1>=3||r2>=5||(p1-f1>18&&p1>mx-20);
-    if(S.mode==='read')up=r1>=7&&p1-f1>12&&p1>mx-30;
+    if(S.mode==='read'){up=(r1>=7&&s1>12&&p1>mx-30)||(s1<=12&&s2>12&&s3>8&&r2>=9&&r3>=6);
+      const on2=Math.max(mic.onsetT||-9,mic.softOnT||-9);const att=on2>now-.35&&(now-(mic.pkT0||-9)>.45||(mic.pkT||0)-(mic.pkT0||0)<=.1);if(!att)up=false;}
+    if(!steadyP&&!relax)up=false;
+    G.exTh=G.exTh||{};if(there){if(G.exTh[e.k]==null)G.exTh[e.k]=now;}else G.exTh[e.k]=null;
+    if(G.exTh[e.k]!=null&&!relax&&(S.mode==='read'||S.mode==='practice')){const lagOn=G.exTh[e.k]-Math.max(mic.onsetT||-9,mic.softOnT&&mic.softOnT<=G.exTh[e.k]+.02?mic.softOnT:-9);if(lagOn>(S.mode==='read'?.09:.16)||lagOn<-.05)up=false;}
     if(f/2>=55){const [p0,f0]=bandPeak(f/2);const m0=rm(e.k+'c',p0);const fo=f/2;const subExp=ex.some(q=>{const qm=q.m!=null?q.m:midiOf(q.d)+(q.a||0);if(qm===m)return false;const fq=440*Math.pow(2,(qm-69)/12);for(let k=1;k<=6;k++)if(Math.abs(12*Math.log2(fo/(fq*k)))<.5)return true;return false;});if(up&&!subExp&&p0-f0>12&&p0-m0>=8&&p0>p1-12)up=false;}
     if(m===mic.lastEmit&&(now-(mic.lastT||0)<.2||(mic.onsetT||0)<=(mic.lastT||0))&&!relax)up=false;
     if(!fresh&&!relax)up=false;
@@ -1375,6 +1382,7 @@ function micLoop(){
   const now=ac.currentTime;const gap=now-(mic.lastT||0);
   if(rc>.018&&rc>minR*1.6){mic.onsetT=now;mic.onR=Math.max(rc/Math.max(minR,1e-4),(now-(mic.onT2||0)<.06?mic.onR||0:0));mic.onT2=now;if(now-(mic.pkT0||-9)>.15){mic.pkT0=now;mic.pkR=rc;mic.pkT=now;}if(now-(mic.rstT||0)>.12){mic.rstT=now;mic.cand=-1;mic.cnt=0;mic.fh=[];}}
   if(mic.pkT0&&now-mic.pkT0<.4&&rc>(mic.pkR||0)){mic.pkR=rc;mic.pkT=now;}
+  if(rc>.012&&rc>minR*1.3)mic.softOnT=now;
   if(rc>.02&&rc>minR*2.2&&now-(mic.lastT||0)>.15)mic.strongT=now;
   if(rc>.015&&rc>minR*1.4&&gap>.1){mic.armed=true;mic.armT=now;}
   if(mic.armed&&now-mic.armT>.5)mic.armed=false;
@@ -1386,10 +1394,10 @@ function micLoop(){
   mic.fh=(mic.fh||[]);mic.fh.push(f>0?f:0);if(mic.fh.length>4)mic.fh.shift();
   const expMode=S.mode==='practice'||S.mode==='perform'||S.mode==='read'||S.mode==='mtest';
   mic.fh2=(mic.fh2||[]);mic.fh2.push(f>0?f:0);if(mic.fh2.length>7)mic.fh2.shift();
-  const NS=expMode?5:3;const fs=mic.fh2.slice(-NS);const steady=fs.length===NS&&fs.every(x=>x>0)&&Math.abs(1200*Math.log2(Math.max(...fs)/Math.min(...fs)))<(expMode?16:25);
+  const NS=S.mode==='read'?6:expMode?5:3;const fs=mic.fh2.slice(-NS);const steady=fs.length===NS&&fs.every(x=>x>0)&&Math.abs(1200*Math.log2(Math.max(...fs)/Math.min(...fs)))<(S.mode==='read'?12:expMode?16:25);
   let lowOk=true;if(f>0&&f<120&&mic.fan){const [a2,b2]=bandPeak(f*2),[a3,b3]=bandPeak(f*3);lowOk=(a2-b2>8)&&(a3-b3>5);}
   const pianoLike=m>0&&steady&&lowOk&&cents<35&&(mic.clar==null||mic.clar<(f<140?.2:.12));
-  if(m>0&&m===mic.cand&&pianoLike)mic.cnt++;else{mic.cand=pianoLike?m:-1;mic.cnt=pianoLike?1:0;}
+  if(m>0&&m===mic.cand&&pianoLike)mic.cnt++;else{mic.cand=pianoLike?m:-1;mic.cnt=pianoLike?1:0;mic.candT=now;}
   if(performance.now()-(G.kbdT||0)<600){mic.raf=requestAnimationFrame(micLoop);return;}
   const newPc=mic.lastEmit==null||((m-mic.lastEmit)%12+12)%12!==0;
   if(S.mode==='read'&&G.target&&G.target.d2!=null&&(mic.onsetT||0)<(G.qT||0)+.05){mic.raf=requestAnimationFrame(micLoop);return;}
@@ -1400,7 +1408,7 @@ function micLoop(){
   }
   if(expMode&&m>0&&!hold){
     // needs a real key strike: strong onset shortly before, not a voice glide or a decaying / held note
-    const strong=(mic.onsetT||-9)>now-.3&&(mic.onR||0)>=2.2;if(!strong)hold=true;if((mic.pkT||0)-(mic.pkT0||0)>.1)hold=true;
+    const strong=(mic.onsetT||-9)>now-.3&&(mic.onR||0)>=2.2;if(!strong)hold=true;{const cl=(mic.candT||0)-(NS-1)*.017-(mic.onsetT||-9);if(cl>(S.mode==='read'?.09:.14))hold=true;}if((mic.pkT||0)-(mic.pkT0||0)>.1)hold=true;
     (mic.rn||[]).forEach(x=>{if(now-x.t>1.5)return;const dd=Math.abs(m-x.m);if((dd===0||dd===12||dd===19||dd===24)&&(mic.strongT||0)<=x.t+.08)hold=true;});
   }
   const fire=expMode?(mic.cnt>=NS&&mic.armed):((mic.cnt>=3&&mic.armed)||(mic.cnt>=6&&newPc&&gap>.15&&rc>.012));
