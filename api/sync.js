@@ -1,7 +1,19 @@
 // 小小音符找琴鍵 — 雲端同步（Upstash Redis，經由 Vercel Marketplace 連接）
 // POST {op:'get'|'put', h:<64位hex帳號金鑰>, base:<版本>, data:<JSON字串>}
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+function findEnv() {
+  const e = process.env;
+  if (e.KV_REST_API_URL && e.KV_REST_API_TOKEN) return [e.KV_REST_API_URL, e.KV_REST_API_TOKEN];
+  if (e.UPSTASH_REDIS_REST_URL && e.UPSTASH_REDIS_REST_TOKEN) return [e.UPSTASH_REDIS_REST_URL, e.UPSTASH_REDIS_REST_TOKEN];
+  // any custom prefix, e.g. STORAGE_KV_REST_API_URL / STORAGE_REST_API_URL
+  for (const k of Object.keys(e)) {
+    const m = k.match(/^(.*)_REST_API_URL$/);
+    if (m && e[m[1] + '_REST_API_TOKEN']) return [e[k], e[m[1] + '_REST_API_TOKEN']];
+    const u = k.match(/^(.*)_REDIS_REST_URL$/);
+    if (u && e[u[1] + '_REDIS_REST_TOKEN']) return [e[k], e[u[1] + '_REDIS_REST_TOKEN']];
+  }
+  return [null, null];
+}
+const [URL_, TOKEN] = findEnv();
 
 async function redis(cmd) {
   const r = await fetch(URL_, {
