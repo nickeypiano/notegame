@@ -258,12 +258,16 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 .avc{border:none;background:none;padding:2px;border-radius:50%;cursor:pointer}.avc.on{outline:4px solid #f4845f}
 .avcols{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.avcol{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 0 #ecd8b6;cursor:pointer}.avcol.on{outline:4px solid #4a3b2a}
 .winbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
-@media (max-height:540px){.htop{margin-bottom:6px}.htop .big{font-size:18px}.hgrid{grid-template-columns:repeat(4,min(20vw,calc((100vh - 100px)/2)))!important;gap:8px!important}
+@media (max-height:540px){.htop{margin-bottom:6px}.htop .big{font-size:18px}.hgrid{grid-template-columns:repeat(4,min(20vw,calc((100vh - 114px)/2)))!important;gap:8px!important}
  #win .winstars svg{width:42px;height:42px}#win .big{font-size:22px;margin:2px 0}#win #winSub{font-size:14px}#win .legend{padding:4px 10px;margin:4px 0}#win .lrow{font-size:12px;padding:0}
  .winbtns .btn{font-size:16px;padding:8px 18px;margin:3px;box-shadow:0 3px 0 #c9603e}.winbtns .btn.sec{box-shadow:0 3px 0 #4f93b3}
  .avgrid{grid-template-columns:repeat(auto-fill,58px)}}
 #home{justify-content:flex-start}#home>:first-child{margin-top:2vh}#home>:last-child{margin-bottom:auto}
 @media (min-height:541px){.hgrid{grid-template-columns:repeat(4,min(21vw,calc((100vh - 140px)/2),270px))!important;gap:16px!important}.hcard b{font-size:clamp(18px,2.6vh,24px)!important}.hcard span{font-size:clamp(12px,1.7vh,15px)!important}}
+@media (min-height:541px){#home{justify-content:center}#home>:first-child{margin-top:0}
+ .hgrid{--cw:min(22.5vw,300px);grid-template-columns:repeat(4,var(--cw))!important;grid-template-rows:repeat(2,min(calc((100vh - 150px)/2),calc(var(--cw)*1.3)))!important}
+ @supports (height:100dvh){.hgrid{grid-template-rows:repeat(2,min(calc((100dvh - 150px)/2),calc(var(--cw)*1.3)))!important}}
+ .hcard{aspect-ratio:auto!important;gap:8px!important}.hcard svg{width:48%!important;max-height:45%}.hcard b{font-size:clamp(19px,3vh,28px)!important}.hcard span{font-size:clamp(13px,1.9vh,17px)!important}}
 .pbtn .av svg,.av svg{width:100%!important;height:100%!important}
 #bird.nod{animation:nod .3s ease-out}
 @keyframes nod{0%{transform:translateY(0) rotate(0)}40%{transform:translateY(5px) rotate(-6deg)}100%{transform:translateY(0) rotate(0)}}
@@ -277,6 +281,20 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 .hcard.classic span{color:#e8c76a!important;letter-spacing:2px}
 .hcard.classic .bklock{position:absolute;bottom:8px;right:8px;width:22px;height:22px;display:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='10' width='14' height='11' rx='2' fill='%23e8c76a'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3' stroke='%23e8c76a' stroke-width='2.4' fill='none'/%3E%3C/svg%3E")}
 .hcard.classic.locked .bklock{display:block}
+.hcard.songbk{grid-row:span 2;aspect-ratio:auto!important;padding:0!important;background:none;box-shadow:none}
+.hcard.songbk .sbk{width:100%;height:100%;border-radius:6px 18px 18px 6px;background:linear-gradient(90deg,#d9673f 0,#f4845f 8%,#f79a6e 55%,#f4845f 100%);box-shadow:0 5px 0 #c4552f,inset 6px 0 8px rgba(0,0,0,.18);display:flex;padding:10px 10px 10px 16px;transition:transform .15s}
+.hcard.songbk:active .sbk{transform:translateY(3px)}
+.hcard.songbk .sbkin{flex:1;border:3px dashed rgba(255,255,255,.8);border-radius:4px 12px 12px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px}
+.hcard.songbk svg{width:52%!important;height:auto!important;max-height:none!important}
+.hcard.songbk b{color:#fff!important;font-size:clamp(20px,3.3vh,30px)!important;letter-spacing:2px;text-shadow:0 2px 0 rgba(150,55,25,.35)}
+.hcard.songbk .sbtags{display:flex;gap:6px}.hcard.songbk .sbtags i{font-style:normal;background:#fff;color:#d9673f;border-radius:999px;padding:3px 12px;font-weight:900;font-size:clamp(13px,2vh,17px);white-space:nowrap}
+.hcard.songbk span{color:#fff!important;opacity:.95}
+.scard3 .sbtn2{display:flex;gap:6px;width:100%;margin-top:2px}.scard3 .sbtn2 button{flex:1;border:none;border-radius:12px;padding:8px 4px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.scard3 .sbtn2 .p{background:#fbe3c2;color:#a0572f;box-shadow:0 3px 0 #ecc999}.scard3 .sbtn2 .f{background:#f4845f;color:#fff;box-shadow:0 3px 0 #c9603e}
+.scard3 .sbtn2 button:active{transform:translateY(2px);box-shadow:none}
+div.scard3{cursor:default}div.scard3.lock{cursor:pointer}
+.mseg{display:inline-flex;border:2px solid var(--accent2);border-radius:999px;overflow:hidden;background:#fff}.mseg button{border:none;background:none;padding:4px 12px;font-family:inherit;font-size:15px;font-weight:700;color:#8a6a43;cursor:pointer}.mseg button.on{background:var(--accent2);color:#fff}
+@media (max-height:540px){.scard3 .sbtn2 button{padding:5px 2px;font-size:14px}.hcard.songbk .sbkin{gap:4px}.hcard.songbk span{display:none!important}.hcard.songbk .sbtags{gap:4px}.hcard.songbk .sbtags i{padding:2px 7px;font-size:12px}.mseg button{padding:2px 9px;font-size:13px}}
 #classicOv{justify-content:center;background:radial-gradient(circle at 50% 30%,#fff7ea,#f1e2c8)}
 .cbook{position:relative;width:min(94vw,900px);height:min(calc(100vh - 100px),620px);perspective:1800px}
 @media (max-height:540px){.cpage{padding:12px 18px}.ctoc-s{margin-bottom:6px;padding-bottom:6px}.crow{padding:8px 4px}.crow .cn{font-size:20px;width:24px}.crow .cbtn{padding:6px 10px;font-size:14px}.ccover{padding:12px 12px 12px 22px}.ccv-in{gap:4px}.ccv-orn{display:none}}
@@ -430,7 +448,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 </div>
 <div class="overlay hide" id="home" style="z-index:9">
   <div class="htop"><button class="hav" id="homeAv" title="換頭像"></button><div class="big" id="homeTitle">今天要玩什麼？</div><button class="chip" id="homeSet">設定</button><button class="chip" id="switchUser2">切換使用者</button></div>
-  <div class="hgrid"><button class="hcard" data-h="read"><svg viewBox="0 0 56 56"><path d="M6 16h44M6 24h44M6 32h44M6 40h44" stroke="#8a7a66" stroke-width="2"/><ellipse cx="22" cy="36" rx="7" ry="5" transform="rotate(-20 22 36)" fill="#f4845f"/><path d="M28.5 35V12" stroke="#f4845f" stroke-width="3"/><ellipse cx="38" cy="24" rx="7" ry="5" transform="rotate(-20 38 24)" fill="#0fa3c7"/><path d="M44.5 23V4" stroke="#0fa3c7" stroke-width="3"/></svg><b>認音符</b><span>看五線譜找琴鍵</span></button><button class="hcard" data-h="rhythm"><svg viewBox="0 0 56 56"><path d="M10 28h36" stroke="#8a7a66" stroke-width="2"/><ellipse cx="15" cy="28" rx="6" ry="4.5" fill="#4a3b2a"/><path d="M20.5 27V8" stroke="#4a3b2a" stroke-width="3"/><ellipse cx="31" cy="28" rx="6" ry="4.5" fill="#4a3b2a"/><ellipse cx="44" cy="28" rx="6" ry="4.5" fill="#4a3b2a"/><path d="M36.5 27V8M49.5 27V8" stroke="#4a3b2a" stroke-width="3"/><rect x="36" y="7" width="15" height="4" fill="#4a3b2a"/><path d="M8 46q20 6 40 0" stroke="#f4845f" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>打節奏</b><span>跟著節拍器打出節奏</span></button><button class="hcard" data-h="practice"><svg viewBox="0 0 56 56"><rect x="8" y="14" width="40" height="28" rx="3" fill="#fff" stroke="#4a3b2a" stroke-width="2"/><path d="M16 14v28M24 14v28M32 14v28M40 14v28" stroke="#4a3b2a" stroke-width="1.5"/><rect x="13" y="14" width="5" height="16" fill="#4a3b2a"/><rect x="21" y="14" width="5" height="16" fill="#4a3b2a"/><rect x="37" y="14" width="5" height="16" fill="#4a3b2a"/><circle cx="44" cy="10" r="7" fill="#30a46c"/><path d="M41 10l2 2 4-4" stroke="#fff" stroke-width="2" fill="none"/></svg><b>練習曲子</b><span>一個音一個音慢慢彈</span></button><button class="hcard classic" data-h="classic"><div class="bk"><div class="bkin"><svg viewBox="0 0 40 52" class="lyre"><path d="M12 8c-6 6-6 18 2 26M28 8c6 6 6 18-2 26M11 34h18M14 44h12M20 34v10" stroke="#e8c76a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M16 10v24M20 10v24M24 10v24" stroke="#e8c76a" stroke-width="1.2"/><circle cx="12" cy="8" r="2.4" fill="#e8c76a"/><circle cx="28" cy="8" r="2.4" fill="#e8c76a"/></svg><b>古典名曲</b><span>進階曲集</span><i class="bklock"></i></div></div></button><button class="hcard" data-h="perform"><svg viewBox="0 0 56 56"><path d="M28 6v30" stroke="#4a3b2a" stroke-width="3"/><ellipse cx="22" cy="38" rx="8" ry="6" transform="rotate(-20 22 38)" fill="#c24ccf"/><path d="M28 6q12 4 13 14q-4-6-13-7" fill="#c24ccf"/><path d="M6 18l4 2M8 30h5M46 34l5 2M44 44l4 4" stroke="#ffc53d" stroke-width="3" stroke-linecap="round"/></svg><b>演奏曲子</b><span>跟著拍子彈整首</span></button><button class="hcard" data-h="timed"><svg viewBox="0 0 56 56"><circle cx="28" cy="30" r="17" fill="#fff" stroke="#e5484d" stroke-width="4"/><path d="M28 30V19M28 30l7 5" stroke="#4a3b2a" stroke-width="3" stroke-linecap="round"/><rect x="23" y="6" width="10" height="6" rx="2" fill="#e5484d"/><text x="28" y="52" font-size="9" text-anchor="middle" font-weight="900" fill="#e5484d">30</text></svg><b>30 秒挑戰</b><span>高音・低音・雙手・雙音</span></button><button class="hcard" data-h="book"><svg viewBox="0 0 56 56"><path d="M6 12q11-4 22 2v32q-11-6-22-2z" fill="#f4845f"/><path d="M50 12q-11-4-22 2v32q11-6 22-2z" fill="#f7b267"/><circle cx="17" cy="26" r="5" fill="#ffd166"/><path d="M39 21l2 4 4 .5-3 3 .8 4.5-3.8-2-3.8 2 .8-4.5-3-3 4-.5z" fill="#fff"/></svg><b>我的貼紙本</b><span>看看收集了哪些貼紙</span></button></div>
+  <div class="hgrid"><button class="hcard" data-h="read"><svg viewBox="0 0 56 56"><path d="M6 16h44M6 24h44M6 32h44M6 40h44" stroke="#8a7a66" stroke-width="2"/><ellipse cx="22" cy="36" rx="7" ry="5" transform="rotate(-20 22 36)" fill="#f4845f"/><path d="M28.5 35V12" stroke="#f4845f" stroke-width="3"/><ellipse cx="38" cy="24" rx="7" ry="5" transform="rotate(-20 38 24)" fill="#0fa3c7"/><path d="M44.5 23V4" stroke="#0fa3c7" stroke-width="3"/></svg><b>認音符</b><span>看五線譜找琴鍵</span></button><button class="hcard" data-h="rhythm"><svg viewBox="0 0 56 56"><path d="M10 28h36" stroke="#8a7a66" stroke-width="2"/><ellipse cx="15" cy="28" rx="6" ry="4.5" fill="#4a3b2a"/><path d="M20.5 27V8" stroke="#4a3b2a" stroke-width="3"/><ellipse cx="31" cy="28" rx="6" ry="4.5" fill="#4a3b2a"/><ellipse cx="44" cy="28" rx="6" ry="4.5" fill="#4a3b2a"/><path d="M36.5 27V8M49.5 27V8" stroke="#4a3b2a" stroke-width="3"/><rect x="36" y="7" width="15" height="4" fill="#4a3b2a"/><path d="M8 46q20 6 40 0" stroke="#f4845f" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>打節奏</b><span>跟著節拍器打出節奏</span></button><button class="hcard songbk" data-h="songs"><div class="sbk"><div class="sbkin"><svg viewBox="0 0 56 56"><rect x="6" y="29" width="44" height="21" rx="3" fill="#fff"/><path d="M14.8 29v21M23.6 29v21M32.4 29v21M41.2 29v21" stroke="#e8875e" stroke-width="1.5"/><rect x="11.8" y="29" width="5" height="11" rx="1" fill="#5a3a28"/><rect x="20.6" y="29" width="5" height="11" rx="1" fill="#5a3a28"/><rect x="38.2" y="29" width="5" height="11" rx="1" fill="#5a3a28"/><ellipse cx="21" cy="20" rx="5" ry="3.8" transform="rotate(-20 21 20)" fill="#fff"/><ellipse cx="34" cy="18" rx="5" ry="3.8" transform="rotate(-20 34 18)" fill="#fff"/><path d="M25.4 19.5V6M38.4 17.5V4" stroke="#fff" stroke-width="2.6"/><path d="M24.1 4.5l15.6-3v5l-15.6 3z" fill="#fff"/></svg><b>彈曲子</b><div class="sbtags"><i>練習</i><i>演奏</i></div><span>選一首，自己決定怎麼彈</span></div></div></button><button class="hcard classic" data-h="classic"><div class="bk"><div class="bkin"><svg viewBox="0 0 40 52" class="lyre"><path d="M12 8c-6 6-6 18 2 26M28 8c6 6 6 18-2 26M11 34h18M14 44h12M20 34v10" stroke="#e8c76a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M16 10v24M20 10v24M24 10v24" stroke="#e8c76a" stroke-width="1.2"/><circle cx="12" cy="8" r="2.4" fill="#e8c76a"/><circle cx="28" cy="8" r="2.4" fill="#e8c76a"/></svg><b>古典名曲</b><span>進階曲集</span><i class="bklock"></i></div></div></button><button class="hcard" data-h="timed"><svg viewBox="0 0 56 56"><circle cx="28" cy="30" r="17" fill="#fff" stroke="#e5484d" stroke-width="4"/><path d="M28 30V19M28 30l7 5" stroke="#4a3b2a" stroke-width="3" stroke-linecap="round"/><rect x="23" y="6" width="10" height="6" rx="2" fill="#e5484d"/><text x="28" y="52" font-size="9" text-anchor="middle" font-weight="900" fill="#e5484d">30</text></svg><b>30 秒挑戰</b><span>高音・低音・雙手・雙音</span></button><button class="hcard" data-h="book"><svg viewBox="0 0 56 56"><path d="M6 12q11-4 22 2v32q-11-6-22-2z" fill="#f4845f"/><path d="M50 12q-11-4-22 2v32q11-6 22-2z" fill="#f7b267"/><circle cx="17" cy="26" r="5" fill="#ffd166"/><path d="M39 21l2 4 4 .5-3 3 .8 4.5-3.8-2-3.8 2 .8-4.5-3-3 4-.5z" fill="#fff"/></svg><b>我的貼紙本</b><span>看看收集了哪些貼紙</span></button></div>
   <button id="switchUser" style="display:none"></button>
 </div>
 <div class="overlay hide" id="lvSel">
@@ -467,7 +485,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 </div>
 <div class="overlay hide" id="songs">
   <div class="big" id="songsTitle">選一首曲子</div>
-  <div class="note" style="margin:-4px 0 4px">演奏拿到 1 顆星就會打開下一首・全部彈對 3 顆星</div>
+  <div class="note" style="margin:-4px 0 4px">「練習」一個音一個音慢慢彈・「演奏」跟著拍子彈，拿到 1 顆星就會打開下一首</div>
   <div id="songsLegend" style="display:none"></div>
   <div id="songGrid" style="max-width:820px;width:100%"></div>
   <div class="fixbar"><button class="btn sec" id="songsBack">返回上一頁</button><button class="btn" id="songsHome">主選單</button><button id="songsClose" style="display:none"></button></div>
@@ -696,15 +714,15 @@ function drawClefs(p,x){const c=clefKey();if(c==='grand'){drawClef(p,x,'t');draw
 function allLines(p,x1,x2){staffLines(p,x1,x2);if(clefKey()==='grand')staffLines(p,x1,x2,GOFF);}
 const dColor=d=>S.color?DCOL[md(d)]:'#2b2117';
 /* opts: up (force dir), noFlag, rhythm */
-function drawNoteY(p,x,ly,oy,dur,color,o={}){
-  const g=el('g',{style:`--c:${color}`},p);const y=ly+oy;
+function drawNoteY(p,x0,ly,oy,dur,color,o={}){
+  const g=el('g',{style:`--c:${color}`},p);const y=ly+oy;const hx=o.hx||0,x=x0+hx;
   if(!o.rhythm){for(let l=160;l<=ly;l+=20)el('line',{x1:x-24,x2:x+24,y1:l+oy,y2:l+oy,stroke:'#5b4a36','stroke-width':2},g);
     for(let l=40;l>=ly;l-=20)el('line',{x1:x-24,x2:x+24,y1:l+oy,y2:l+oy,stroke:'#5b4a36','stroke-width':2},g);}
   const up=o.up!=null?o.up:(o.rhythm||ly>100);const sl=o.stemLen||68;
-  if(dur<4){if(up)el('line',{class:'ns',x1:x+12.5,x2:x+12.5,y1:y-2,y2:y-sl,'stroke-width':3},g);else el('line',{class:'ns',x1:x-12.5,x2:x-12.5,y1:y+2,y2:y+sl,'stroke-width':3},g);}
+  if(dur<4){if(up)el('line',{class:'ns',x1:x0+12.5,x2:x0+12.5,y1:y-2,y2:y-sl,'stroke-width':3},g);else el('line',{class:'ns',x1:x0-12.5,x2:x0-12.5,y1:y+2,y2:y+sl,'stroke-width':3},g);}
   const nfl=dur===.5||dur===.75?1:dur===.25||dur===.375?2:dur===.125?3:0;
-  if(nfl&&!o.noFlag){for(let f=0;f<nfl;f++){const k=f*13;if(up)el('path',{class:'nf',d:`M${x+11} ${y-sl+k}q3 14 15 21q7 6 1 20q2-13-16-18z`},g);else el('path',{class:'nf',d:`M${x-14} ${y+sl-k}q3-14 15-21q7-6 1-20q2 13-16 18z`},g);}}
-  if(o.acc!=null){const t=el('text',{class:'nf',x:x-(o.acc===-1?30:31),y:y+(o.acc===-1?8:12),'font-size':o.acc===-1?38:38,'font-family':'serif','text-anchor':'middle',style:'stroke:var(--c);stroke-width:1.3'},g);t.textContent=o.acc===1?'♯':o.acc===-1?'♭':'♮';}
+  if(nfl&&!o.noFlag){for(let f=0;f<nfl;f++){const k=f*13;if(up)el('path',{class:'nf',d:`M${x0+11} ${y-sl+k}q3 14 15 21q7 6 1 20q2-13-16-18z`},g);else el('path',{class:'nf',d:`M${x0-14} ${y+sl-k}q3-14 15-21q7-6 1-20q2 13-16 18z`},g);}}
+  if(o.acc!=null){const t=el('text',{class:'nf',x:x0+Math.min(0,hx)-(o.acc===-1?30:31),y:y+(o.acc===-1?8:12),'font-size':o.acc===-1?38:38,'font-family':'serif','text-anchor':'middle',style:'stroke:var(--c);stroke-width:1.3'},g);t.textContent=o.acc===1?'♯':o.acc===-1?'♭':'♮';}
   if(o.tr){const t=el('text',{class:'nf',x:x,y:Math.min(y-(up?sl+10:24),40+(oy||0)-4),'font-size':22,'font-style':'italic','font-weight':700,'font-family':'serif','text-anchor':'middle'},g);t.textContent='tr';}
   el('ellipse',{class:'nf',cx:x,cy:y,rx:14,ry:10,transform:`rotate(-20 ${x} ${y})`},g);
   if(dur>=2)el('ellipse',{cx:x,cy:y,rx:8.5,ry:4.3,fill:'#fff',transform:`rotate(-35 ${x} ${y})`},g);
@@ -929,7 +947,10 @@ function planStems(list,X,LY,forceUp,beamBy){const o={},beams=[];const ev={};
       const hit=u=>{const t=(u?Math.min(...ys)-68:Math.max(...ys)+68)+so;return st==='t'?(!u&&oy.some(y=>y-16<t+8)):(u&&oy.some(y=>y+16>t-8));};
       if(hit(up)&&!hit(!up))up=!up;}
     const tip=up?Math.min(...ys)-68:Math.max(...ys)+68;
-    es.forEach(e=>e.items.forEach(([n,i])=>{o[i]=Object.assign(o[i]||{},{up,stemLen:Math.max(30,Math.abs(LY(n)-tip)),noFlag:beamed||(e.items.length>1&&e.items[0][1]!==i)});}));return {up,tip};};
+    es.forEach(e=>e.items.forEach(([n,i])=>{o[i]=Object.assign(o[i]||{},{up,stemLen:Math.max(30,Math.abs(LY(n)-tip)),noFlag:beamed||(e.items.length>1&&e.items[0][1]!==i)});}));
+    es.forEach(e=>{if(e.items.length<2)return;const it=e.items.slice().sort((a,b)=>up?LY(b[0])-LY(a[0]):LY(a[0])-LY(b[0]));let pv=null,pvS=false;
+      it.forEach(([n,i])=>{const y=LY(n);const sec=pv!=null&&Math.abs(y-pv)===10;const sh=sec&&!pvS;if(sh)o[i].hx=up?25:-25;else if(pv!=null&&y===pv&&pvS)o[i].hx=up?25:-25;pvS=sh;pv=y;});});
+    return {up,tip};};
   evs.forEach(e=>{if(!inG.has(e)&&(e.items.length>1||grandS))stemFor([e],false);});
   groups.forEach(gr=>{const {up,tip}=stemFor(gr,true);const off=up?12.5:-12.5;const xs=gr.map(e=>X(e.beat)+off);const ty=tip+(gr[0].items[0][0].staff==='b'&&clefKey()==='grand'?GOFF:0);
     const bar=(x1,x2,lvl)=>{const y=up?ty+lvl*12:ty-lvl*12;const y1=up?y:y-6,y2=up?y+7:y+1;return `M${x1-1.5} ${y1}L${x2+1.5} ${y1}L${x2+1.5} ${y2}L${x1-1.5} ${y2}z`;};
@@ -970,17 +991,19 @@ function miniStars(n){return [0,1,2].map(k=>`<svg viewBox="0 0 24 24" width="18"
 function showSongs(){const L=songList();const T=clefKey()==='grand'?GTIERS:TIERS;if(S.tier===4||(L[S.song]&&L[S.song].t===4)){S.tier=null;if(L[S.song]&&L[S.song].t===4)S.song=0;}if(S.tier==null||!L.some(x=>x.t===S.tier))S.tier=(L[S.song]||L[0]).t;
   let h=`<div class="ctabs">`+[['treble','高音譜'],['bass','低音譜'],['grand','雙手']].map(([c,n])=>`<button class="chip ${clefKey()===c?'on':''}" data-sc="${c}">${n}</button>`).join('')+`</div>`;
   h+=`<div class="ctabs">`+T.map((tn,t)=>t!==4&&L.some(x=>x.t===t)?`<button class="chip ${S.tier===t?'on':''}" data-tt="${t}">${tn.split('（')[0].split('：')[0]}</button>`:'').join('')+`</div><div class="sgrid3">`;
-  let no=0;L.forEach((so,i)=>{no++;if(so.t!==S.tier)return;const ok=unlocked(i);h+=`<button class="scard3 ${ok?'':'lock'} ${i===S.song?'on':''}" data-i="${i}"><em>${no}</em><b>${so.name}</b><span>${ok?miniStars(bestStars(i)):LOCKI}</span></button>`;});
+  let no=0;L.forEach((so,i)=>{no++;if(so.t!==S.tier)return;const ok=unlocked(i);h+=`<div class="scard3 ${ok?'':'lock'} ${i===S.song?'on':''}" data-i="${i}"><em>${no}</em><b>${so.name}</b><span>${ok?miniStars(bestStars(i)):LOCKI}</span>${ok?`<div class="sbtn2"><button class="p" data-sp="${i}">練習</button><button class="f" data-sf="${i}">演奏</button></div>`:''}</div>`;});
   h+='</div>';$('songGrid').innerHTML=h;
-  $('songGrid').querySelectorAll('.scard3.lock').forEach(b=>b.onclick=()=>askPin(()=>{const i=+b.dataset.i;const P=CUR.prog=CUR.prog||{};P['unl_'+L[i].name+'_'+clefKey()]=1;saveDB();toast('老師已解鎖');S.song=i;save();$('songs').classList.add('hide');enterMode(S.mode);}));
-  $('songGrid').querySelectorAll('.scard3:not(.lock)').forEach(b=>b.onclick=()=>{S.song=+b.dataset.i;save();$('songs').classList.add('hide');enterMode(S.mode);});
+  $('songGrid').querySelectorAll('.scard3.lock').forEach(b=>b.onclick=()=>askPin(()=>{const i=+b.dataset.i;const P=CUR.prog=CUR.prog||{};P['unl_'+L[i].name+'_'+clefKey()]=1;saveDB();toast('老師已解鎖，選「練習」或「演奏」');S.song=i;save();showSongs();}));
+  const goSong=(i,m)=>{S.song=i;S.mode=m;save();$('songs').classList.add('hide');enterMode(m);};
+  $('songGrid').querySelectorAll('[data-sp]').forEach(b=>b.onclick=e=>{e.stopPropagation();goSong(+b.dataset.sp,'practice');});
+  $('songGrid').querySelectorAll('[data-sf]').forEach(b=>b.onclick=e=>{e.stopPropagation();goSong(+b.dataset.sf,'perform');});
   $('songGrid').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{S.clef=b.dataset.sc;S.song=0;S.tier=null;save();showSongs();});
   $('songGrid').querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{S.tier=+b.dataset.tt;showSongs();});
   $('songs').classList.remove('hide');}
 function songSetup(){
   const L=songList();if(S.song>=L.length||!unlocked(S.song))S.song=0;const so=curSong();
   let h=S.mode==='rhythm'&&S.learn?LESSONS.map((l,i)=>`<button class="chip ${i===(S.les||0)?'on':''}" data-les="${i}">${l[0]}</button>`).join(''):S.mode==='rhythm'?`<button class="chip" id="lvBack">‹ 選關卡</button><span class="chip on">${S.rlv==='c'?'老師自訂':'第'+((S.rlv||0)+1)+'關 '+RLV[S.rlv||0]}</span>`+(S.rlv==='c'?`<button class="chip" id="rhyCustom">改拍子</button>`:'')+`<button class="chip" id="newRhy">換一個</button>`
-   :`<button class="chip" id="pickSong" style="display:flex;align-items:center;gap:5px;font-size:16px">${NOTEI}<span>${L[S.song].name}</span><span style="display:flex">${miniStars(bestStars(S.song))}</span></button>`+(L[S.song].random?`<button class="chip" id="newRhy">換一首</button>`:'')+(so.classic?'':clefChips())+(so.classic?`<span class="sep"></span>`+[['both','兩手一起'],['R','只練右手'],['L','只練左手']].map(([k,n])=>`<button class="chip ${(S.hand||'both')===k?'on':''}" data-hand="${k}">${n}</button>`).join(''):'');
+   :`<button class="chip" id="pickSong" style="display:flex;align-items:center;gap:5px;font-size:16px">${NOTEI}<span>${L[S.song].name}</span><span style="display:flex">${miniStars(bestStars(S.song))}</span></button>`+`<span class="mseg"><button class="${S.mode==='practice'?'on':''}" data-md="practice">練習</button><button class="${S.mode==='perform'?'on':''}" data-md="perform">演奏</button></span>`+(L[S.song].random?`<button class="chip" id="newRhy">換一首</button>`:'')+(so.classic?'':clefChips())+(so.classic?`<span class="sep"></span>`+[['both','兩手一起'],['R','只練右手'],['L','只練左手']].map(([k,n])=>`<button class="chip ${(S.hand||'both')===k?'on':''}" data-hand="${k}">${n}</button>`).join(''):'');
   if(S.mode!=='practice')h+=`<span class="sep"></span>`+TEMPOS.map((t,i)=>`<button class="chip ${i===S.tempo?'on':''}" data-t="${i}">${t.name}</button>`).join('')+`<button class="chip go" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg><span>開始</span></button>`;
   if(S.mode!=='rhythm')h+=`<button class="chip" id="printBtn" title="印出樂譜" style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/></svg>列印</button>`;
   $('sub').innerHTML=h;bindClef();if($('lvBack')&&S.mode==='rhythm')$('lvBack').onclick=()=>showLevels('rhythm');if($('pickSong'))$('pickSong').onclick=()=>{if(curSong().classic)openClassic(true);else showSongs();};if($('printBtn'))$('printBtn').onclick=printSheet;
@@ -989,6 +1012,7 @@ function songSetup(){
   if($('rhyCustom'))$('rhyCustom').onclick=()=>{S.rlv='c';save();showRhySet();};
   if($('newRhy'))$('newRhy').onclick=()=>{G.rhy=null;G.rand=null;enterMode(S.mode);};
   $('sub').querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{S.hand=b.dataset.hand;save();enterMode(S.mode);});
+  $('sub').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(b.dataset.md!==S.mode)enterMode(b.dataset.md);});
   $('sub').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.song=+b.dataset.s;save();enterMode(S.mode);});
   $('sub').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tempo=+b.dataset.t;save();enterMode(S.mode);});
   if($('playBtn'))$('playBtn').onclick=()=>G.inDemo&&G.running?startPerform(false):G.running?stopPerform(true):startPerform(true);
@@ -1233,6 +1257,7 @@ $('home').querySelectorAll('.hcard').forEach(b=>b.onclick=()=>{audio();const h=b
   else if(h==='rhythm'){showLevels('rhythm');}
   else if(h==='learnr'){S.learn=true;G.rhy=null;enterMode('rhythm');}
   else if(h==='pitch'){enterMode('pitch');}
+  else if(h==='songs'){if(!['practice','perform'].includes(S.mode)){S.mode='practice';save();}showSongs();}
   else{S.mode=h;save();showSongs();}});
 const CNUM=['','一','二','三','四'];let countT=[];
 function speakNum(n){return;try{const u=new SpeechSynthesisUtterance(CNUM[n]);u.lang='zh-TW';u.rate=1.4;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
