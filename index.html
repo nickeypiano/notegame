@@ -1217,15 +1217,38 @@ function performInput(m,src,t){
   let best=-1,bd=9,near=false;so.notes.forEach((nt,i)=>{if(G.res[i])return;const W=(G.winB?G.winB[i]:.5)+(src==='mic'&&!so.rhythm?.04/G.spb:0);const d=Math.abs(bt-nt.beat);if(d>=W*1.6)return;near=true;if(d>=W)return;if((so.rhythm||same(m,nmid(nt),src))&&d<bd){bd=d;best=i;}});
   if(best>=0){(G.recOk=G.recOk||{})[m%12]=ac.currentTime;const r=so.rhythm?(bd<.22?'perfect':'good'):(bd*G.spb<Math.min(.12,G.winB[best]*G.spb*.55)?'perfect':'good');G.res[best]=r;markNote(best,r);if(r==='perfect')mood('happy');}
   else if(so.rhythm){if(bt>-.3&&bt<so.total+.3){G.extra=(G.extra||0)+1;mood('oops');say('不是這裡喔');const x=xb(bt);const g=el('g',{},G.scroll);el('path',{d:`M${x-8} 152l16 16M${x+8} 152l-16 16`,stroke:'#e5484d','stroke-width':4,'stroke-linecap':'round'},g);}}
-  else if(near){flashKey(m,'bad',400);mood('oops');}
+  else perfExtra(m,src,bt,so);
+}
+// a key that matches no note: count it as a mistake (nervous extra notes), mark it on the staff
+function perfExtra(m,src,bt,so){
+  if(bt<-.4||bt>so.total+.4)return;const spb=G.spb;
+  // same pitch as an unplayed note close by = timing slip, not an extra note
+  const tm=so.notes.some((nt,i)=>!G.res[i]&&!nt.rest&&nmid(nt)===m&&Math.abs(bt-nt.beat)<((G.winB?G.winB[i]:.5)*1.6+.35/spb));
+  if(tm){flashKey(m,'bad',400);mood('oops');say(bt<0?'還沒開始喔':'時間不太對喔');return;}
+  const now=ac.currentTime;
+  if(src==='mic'){
+    // echoes / overtones of notes that are sounding, just played or about to be played are not extra notes
+    const rel=x=>{const dd=Math.abs(m-x);return dd===0||dd===12||dd===19||dd===24||dd===28;};
+    if(so.notes.some((nt,i)=>{if(nt.rest||handOff(nt))return false;const a=nt.beat-((G.winB?G.winB[i]:.5)*1.6+.15/spb),b=nt.beat+nt.dur+.8/spb;return bt>=a&&bt<=b&&rel(nmid(nt));}))return;
+    if((mic.rn||[]).some(x=>now-x.t<1.2&&x.m!==m&&rel(x.m)&&Math.abs(m-x.m)>0))return;
+    if(now-(G.exT||-9)<.25)return;
+  }else if(now-(G.exT||-9)<.06&&G.exM===m)return;
+  G.exT=now;G.exM=m;G.extra=(G.extra||0)+1;flashKey(m,'bad',450);mood('oops');
+  if(now-(G.exSay||-9)>1.2){G.exSay=now;say(['多按了一個音喔','這個音不在譜上喔','小心，彈錯了'][Math.min(G.extra-1,2)]);}
+  // red ✕ at the pitch that was pressed, at the current place in the music
+  const grand=!!so.grand;const st=grand?(m>=60?'t':'b'):((so.notes.find(n=>!n.rest)||{}).staff||'t');
+  let d=null,sh=false;for(let k=-28;k<=42;k++){if(midiOf(k)===m){d=k;break;}}if(d==null)for(let k=-28;k<=42;k++){if(midiOf(k)===m-1){d=k;sh=true;break;}}
+  if(d==null||!G.marks)return;const x=xb(Math.max(0,bt))+(st==='b'&&grand?0:0);let y=localY(d,st)+staffOff(st);y=Math.max(-40,Math.min(grand?330:200,y));
+  const g=el('g',{class:'xmark'},G.marks);el('path',{d:`M${x-9} ${y-9}l18 18M${x+9} ${y-9}l-18 18`,stroke:'#e5484d','stroke-width':4.5,'stroke-linecap':'round'},g);
+  if(sh){const t=el('text',{x:x-26,y:y+7,fill:'#e5484d','font-size':20,'font-weight':800},g);t.textContent='♯';}
 }
 function finishPerform(){
   stopPerform();const so=curSong();const p=G.res.filter(r=>r==='perfect').length,g=G.res.filter(r=>r==='good').length,tot=G.res.filter(r=>r!=='rest').length;
-  const acc=(p+g)/(tot+(so.rhythm?(G.extra||0):0));const TH=so.classic?[.9,.75,.5]:[1,.9,.6];let stars=acc>=TH[0]?3:acc>=TH[1]?2:acc>=TH[2]?1:0;const OHc=so.classic&&!so.rhythm&&oneHand();if(OHc&&stars>2)stars=2;if(so.rhythm&&acc>=1&&S.rlv!=='c'&&!S.learn)markProg('rhyok_'+(S.rlv||0),1);const OH=oneHand();const key=so.rhythm?'rhy_'+(S.rlv||0):'perf_'+so.name+'_'+clefKey()+(OH?'_'+OH:'');const before=(CUR&&CUR.prog&&CUR.prog[key])||0;if(stars)markProg(key,stars);if(G.sess&&stars>before)G.sess.gains.push(`${so.name} ${stars}星`);
-  info(`很準 ${p}　不錯 ${g}　錯過 ${tot-p-g}`+(so.rhythm&&G.extra?`　多打 ${G.extra}`:''));say(stars===3?'太棒了！':'彈完了！');
+  const ext=G.extra||0;const acc=(p+g)/(tot+ext);const TH=so.classic?[.9,.75,.5]:[1,.9,.6];let stars=acc>=TH[0]?3:acc>=TH[1]?2:acc>=TH[2]?1:0;const OHc=so.classic&&!so.rhythm&&oneHand();if(OHc&&stars>2)stars=2;if(so.rhythm&&acc>=1&&S.rlv!=='c'&&!S.learn)markProg('rhyok_'+(S.rlv||0),1);const OH=oneHand();const key=so.rhythm?'rhy_'+(S.rlv||0):'perf_'+so.name+'_'+clefKey()+(OH?'_'+OH:'');const before=(CUR&&CUR.prog&&CUR.prog[key])||0;if(stars)markProg(key,stars);if(G.sess&&stars>before)G.sess.gains.push(`${so.name} ${stars}星`);
+  info(`很準 ${p}　不錯 ${g}　錯過 ${tot-p-g}`+(ext?(so.rhythm?`　多打 ${ext}`:`　多按 ${ext}`):''));say(stars===3?'太棒了！':'彈完了！');
   const L=songList();const nextOpen=!so.rhythm&&!OH&&before<1&&stars>=1&&S.song+1<L.length;
   const tip=so.classic?(stars===3?'太厲害了！':stars===2?(OHc?'兩手一起彈到 90% 就有三顆星':'正確率 90% 以上就有三顆星'):stars===1?'正確率 75% 以上可以拿兩顆星':'正確率 50% 以上就能拿到星星，再試一次'):stars===3?'滿分！':stars===2?'再全部彈對就有三顆星':stars===1?'正確率 90% 以上可以拿兩顆星':'正確率 60% 以上就能拿到星星，再試一次';
-  win(stars,(OH?(OH==='R'?'右手 ':'左手 '):'')+(stars===3?'完美！':stars>=1?'很不錯喔！':'差一點點！'),(OH&&stars>=2?'分手最多兩顆星，兩手一起彈到 90% 就有三顆星！　':'')+`正確率 ${Math.round(acc*100)}%　${tip}`+(nextOpen?`　解鎖新曲子〈${L[S.song+1].name}〉！`:''),{next:stars>=1||so.rhythm,legend:{stars},menu:!so.rhythm});
+  win(stars,(OH?(OH==='R'?'右手 ':'左手 '):'')+(stars===3?'完美！':stars>=1?'很不錯喔！':'差一點點！'),(OH&&stars>=2?'分手最多兩顆星，兩手一起彈到 90% 就有三顆星！　':'')+`正確率 ${Math.round(acc*100)}%`+(ext&&!so.rhythm?`（多按了 ${ext} 個音）`:'')+`　${tip}`+(nextOpen?`　解鎖新曲子〈${L[S.song+1].name}〉！`:''),{next:stars>=1||so.rhythm,legend:{stars},menu:!so.rhythm});
   if(stars===3&&before<3&&!so.rhythm&&!OH&&CUR)setTimeout(()=>offerSticker(so.name),1600);
 }
 
@@ -1389,7 +1412,7 @@ function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
     G.exTh=G.exTh||{};if(there){if(G.exTh[e.k]==null)G.exTh[e.k]=now;}else G.exTh[e.k]=null;
     if(G.exTh[e.k]!=null&&!relax&&(S.mode==='read'||S.mode==='practice')){const lagOn=G.exTh[e.k]-Math.max(mic.onsetT||-9,mic.softOnT&&mic.softOnT<=G.exTh[e.k]+.02?mic.softOnT:-9);if(lagOn>(S.mode==='read'?.09:.16)||lagOn<-.05)up=false;}
     if(f/2>=55){const [p0,f0]=bandPeak(f/2);const m0=rm(e.k+'c',p0);const fo=f/2;const subExp=ex.some(q=>{const qm=q.m!=null?q.m:midiOf(q.d)+(q.a||0);if(qm===m)return false;const fq=440*Math.pow(2,(qm-69)/12);for(let k=1;k<=6;k++)if(Math.abs(12*Math.log2(fo/(fq*k)))<.5)return true;return false;});if(up&&!subExp&&p0-f0>12&&p0-m0>=8&&p0>p1-12)up=false;}
-    if(m===mic.lastEmit&&(now-(mic.lastT||0)<.2||(mic.onsetT||0)<=(mic.lastT||0))&&!relax)up=false;
+    if(m===mic.lastEmit&&!relax&&(now-(mic.lastT||0)<.2||(mic.onsetT||0)<=(mic.lastT||0)||(mic.pkT0||0)<=(mic.lastT||0)+.005))up=false;
     if(!fresh&&!relax)up=false;
     G.exUp=G.exUp||{};if(there&&up){if(!mic.exOk[e.k])G.exUp[e.k]=now;}
     mic.exOk[e.k]=there&&up?(mic.exOk[e.k]||0)+1:0;
