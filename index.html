@@ -885,7 +885,7 @@ function readInput(m,src){
     else if([G.target.d,G.target.d2].some(x=>G.got.has(x)&&same(m,midiOf(x),src)))return;
     else{G.wrong++;G.roundWrong=(G.roundWrong||0)+1;flashKey(m,'bad',400);mood('oops');say(TRY[Math.min(G.wrong-1,2)]);return;}}
   if(G.target.d2!=null||same(m,midiOf(d),src)){
-    G.busy=true;G.score++;const k=keyEls[midiOf(d)];if(k){k.classList.add('ok');k.classList.remove('hint');}
+    G.busy=true;G.score++;G.lastOkM=midiOf(d);G.lastOkT=ac?ac.currentTime:0;const k=keyEls[midiOf(d)];if(k){k.classList.add('ok');k.classList.remove('hint');}
     drawRead('ok');$('name').textContent=G.target.d2!=null?nameOf(Math.min(d,G.target.d2))+'＋'+nameOf(Math.max(d,G.target.d2)):nameOf(d);readReward();mood('happy');say(CHEERS[Math.floor(Math.random()*CHEERS.length)]);
     popStar(S.kbd?k:null);happy();drawReadStars();
     if(S.timed){setTimeout(()=>{if(S.mode==='read'&&G.left>0)readNext();},550);return;}
@@ -1384,6 +1384,8 @@ async function micStart(){
     micLoop();
   }catch(e){toast('這裡沒辦法使用麥克風。Claude 的預覽視窗會擋麥克風，請用下載的 HTML 檔在 Chrome／Safari 打開，並允許麥克風。',7000);}
 }
+// how long the current key strike took to get loud (to 60% of its peak): a piano hammer ~0.01 s, a voice much slower
+function riseT(){const h=mic.bh;if(!h||!h.length)return 0;let mx=0;for(const x of h)if(x[1]>mx)mx=x[1];for(const x of h)if(x[1]>=mx*.6)return x[0]-(mic.pkT0||x[0]);return 0;}
 function bandPeak(f,H){const bw=ac.sampleRate/8192;const fb=mic.fbuf;const N=fb.length-2;const lo=Math.max(2,Math.floor(f*Math.pow(2,-.5/12)/bw)),hi=Math.min(N,Math.ceil(f*Math.pow(2,.5/12)/bw));
   const j0=Math.max(1,Math.floor(f*.85/bw)),j1=Math.min(N,Math.ceil(f*1.15/bw));
   let pk=-200,pi=-1,bm=-200;for(let i=lo;i<=hi;i++){const v=fb[i];if(v>bm)bm=v;if(v>fb[i-1]&&v>=fb[i+1]&&v>pk){pk=v;pi=i;}}
@@ -1433,7 +1435,7 @@ function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
     if(mic.dbg)mic.dbgEx.push([e.k,m,Math.round(s1),Math.round(r1),Math.round(r2),Math.round(r3),there?1:0,up?1:0,Math.round(s2),Math.round(s3),isFinite(fh[fh.length-1][1])?Math.round(fh[fh.length-1][1]):null]);
     const relax=now-(mic.chordT||-9)<.35&&!!mic.chordK&&mic.chordK.has(e.k);if(relax&&!up)up=r1>=3||r2>=5||(p1-f1>18&&p1>mx-20);
     if(S.mode==='read'){up=(r1>=7&&s1>12&&p1>mx-30)||(s1<=12&&s2>12&&s3>8&&r2>=9&&r3>=6);
-      const on2=Math.max(mic.onsetT||-9,mic.softOnT||-9);const att=on2>now-.35&&(now-(mic.pkT0||-9)>.45||(mic.pkT||0)-(mic.pkT0||0)<=.1);if(!att)up=false;}
+      const on2=Math.max(mic.onsetT||-9,mic.softOnT||-9);const att=on2>now-.35&&(now-(mic.pkT0||-9)>.45||riseT()<=.09);if(!att)up=false;}
     if(!steadyP&&!relax)up=false;
     G.exTh=G.exTh||{};if(there){mic.exPres=now;if(G.exTh[e.k]==null)G.exTh[e.k]=now;
       // the same pitch was already sounding (held note, repeated note, overtone of the previous note) and a new key strike starts now with this pitch rising: align to that strike
@@ -1457,10 +1459,10 @@ function micLoop(){
   let[f,rms]=autoCorr(mic.buf,ac.sampleRate);
   if(f>0&&mic.fan){mic.fan.getFloatFrequencyData(mic.fbuf);for(const k of [3,2]){const fc=f/k;if(fc<60)continue;const [p1,f1]=bandPeak(fc);const [p2,f2]=bandPeak(fc*(k===3?2:3));if(p1-f1>10&&p2-f2>6){f=fc;break;}}if(f<300&&clefKey()==='treble'){const [q1,g1]=bandPeak(f),[q2,g2]=bandPeak(f*2);if(q1-g1<6&&q2-g2>15&&q2-q1>20)f*=2;}}
   $('lvl').style.width=Math.min(100,rms*600)+'%';if(mic.dbg){mic.dbgEx=[];}
-  const rc=mic.recent||rms;mic.hist.push(rc);if(mic.hist.length>6)mic.hist.shift();
+  const rc=mic.recent||rms;mic.hist.push(rc);if(mic.hist.length>6)mic.hist.shift();{const tn=ac.currentTime;if(mic.bh&&tn-(mic.pkT0||-9)<.45)mic.bh.push([tn,rc]);}
   const minR=Math.min(...mic.hist.slice(0,-1));
   const now=ac.currentTime;const gap=now-(mic.lastT||0);
-  if(rc>.018&&rc>minR*1.6){mic.onsetT=now;mic.onR=Math.max(rc/Math.max(minR,1e-4),(now-(mic.onT2||0)<.06?mic.onR||0:0));mic.onT2=now;if(now-(mic.pkT0||-9)>.15){mic.pkT0=now;mic.pkR=rc;mic.pkT=now;}if(now-(mic.rstT||0)>.12){mic.rstT=now;mic.cand=-1;mic.cnt=0;mic.fh=[];}}
+  if(rc>.018&&rc>minR*1.6){mic.onsetT=now;mic.onR=Math.max(rc/Math.max(minR,1e-4),(now-(mic.onT2||0)<.06?mic.onR||0:0));mic.onT2=now;if(now-(mic.pkT0||-9)>.15){mic.pkT0=now;mic.pkR=rc;mic.pkT=now;mic.bh=[];}if(now-(mic.rstT||0)>.12){mic.rstT=now;mic.cand=-1;mic.cnt=0;mic.fh=[];}}
   if(mic.pkT0&&now-mic.pkT0<.4&&rc>(mic.pkR||0)){mic.pkR=rc;mic.pkT=now;}
   if(rc>.012&&rc>minR*1.3)mic.softOnT=now;
   if(rc>.02&&rc>minR*2.2&&now-(mic.lastT||0)>.15)mic.strongT=now;
@@ -1488,7 +1490,7 @@ function micLoop(){
   }
   if(expMode&&m>0&&!hold){
     // needs a real key strike: strong onset shortly before, not a voice glide or a decaying / held note
-    const strong=(mic.onsetT||-9)>now-.3&&(mic.onR||0)>=2.2;if(!strong)hold=true;{const cl=(mic.candT||0)-(NS-1)*.017-(mic.onsetT||-9);if(cl>(S.mode==='read'?.09:.14))hold=true;}if((mic.pkT||0)-(mic.pkT0||0)>.1)hold=true;
+    const strong=(mic.onsetT||-9)>now-.3&&(mic.onR||0)>=2.2;if(!strong)hold=true;{const cl=(mic.candT||0)-(NS-1)*.017-(mic.onsetT||-9);if(cl>(S.mode==='read'?.09:.14))hold=true;}if(S.mode==='read'?riseT()>.09:(mic.pkT||0)-(mic.pkT0||0)>.1)hold=true;
     (mic.rn||[]).forEach(x=>{if(now-x.t>1.5)return;const dd=Math.abs(m-x.m);if((dd===0||dd===12||dd===19||dd===24)&&(mic.strongT||0)<=x.t+.08)hold=true;});
   }
   const fire=expMode?(mic.cnt>=NS&&mic.armed):((mic.cnt>=3&&mic.armed)||(mic.cnt>=6&&newPc&&gap>.15&&rc>.012));
@@ -1497,7 +1499,7 @@ function micLoop(){
     const ex=(S.mode==='practice'||S.mode==='perform')?expNotes():null;
     const ghost=(ex&&ex.length&&!ex.some(e=>(e.m!=null?e.m:midiOf(e.d)+(e.a||0))===m)&&G.recOk&&now-(G.recOk[m%12]||-9)<2.5);
     // practice / note reading: a pitch that is only an octave/overtone away from the expected note, or heard while the expected note is sounding, is not called wrong — the spectrum check decides
-    let soft=false;if(S.mode==='practice'||S.mode==='read'){const ex2=S.mode==='read'?expNotes():ex;if(ex2&&ex2.length&&!ex2.some(e=>(e.m!=null?e.m:midiOf(e.d)+(e.a||0))===m)){if(ex2.some(e=>{const dd=Math.abs(m-(e.m!=null?e.m:midiOf(e.d)+(e.a||0)));return dd===12||dd===19||dd===24;}))soft=true;if(now-(mic.exPres||-9)<.3)soft=true;}}
+    let soft=false;if(S.mode==='practice'||S.mode==='read'){const ex2=S.mode==='read'?expNotes():ex;if(ex2&&ex2.length&&!ex2.some(e=>(e.m!=null?e.m:midiOf(e.d)+(e.a||0))===m)){if(ex2.some(e=>{const dd=Math.abs(m-(e.m!=null?e.m:midiOf(e.d)+(e.a||0)));return dd===12||dd===19||dd===24;}))soft=true;if(now-(mic.exPres||-9)<.3)soft=true;if(S.mode==='read'&&m===G.lastOkM&&now-(G.lastOkT||-9)<4)soft=true;}}
     if(soft){mic.lastEmit=m;}
     else if(!ghost){$('heard').textContent=SOLFA[m%12];mic.via='yin';input(m,'mic');mic.via='';}
   }
