@@ -1045,7 +1045,7 @@ function songSetup(){
   if($('playBtn'))$('playBtn').onclick=()=>G.inDemo&&G.running?startPerform(false):G.running?stopPerform(true):startPerform(true);
   $('beats').style.visibility=S.mode!=='practice'?'visible':'hidden';G.mt=so.meter||4;beats(-1);
   $('listenTxt').textContent='聽示範';$('name').textContent='';
-  G.idx=0;G.wrong=0;G.exMin={};G.exSeen={};G.recOk={};G.advAT=null;G.res=so.notes.map(nt=>nt.rest||nt.tie||handOff(nt)?'rest':null);G.running=false;G.got=new Set();
+  G.idx=0;G.wrong=0;G.exMin={};G.exSeen={};G.exA={};G.recOk={};G.advAT=null;G.res=so.notes.map(nt=>nt.rest||nt.tie||handOff(nt)?'rest':null);G.running=false;G.got=new Set();
   G.ev=[];so.notes.forEach((nt,i)=>{if(nt.rest||nt.tie||handOff(nt))return;const last=G.ev[G.ev.length-1];if(last&&last.beat===nt.beat)last.idx.push(i);else G.ev.push({beat:nt.beat,idx:[i]});});
   renderSong();
   if(S.mode==='practice'){say(oneHand()?(oneHand()==='R'?'先練右手！左手淡淡的不用彈':'先練左手！右手淡淡的不用彈'):so.grand?'左手右手都要看喔！':'跟著音符彈彈看！');highlightPractice();}
@@ -1451,7 +1451,7 @@ function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
     // pitch steadiness of the partial we rely on (a voice glides, a piano string does not)
     const qf=s1>8&&isFinite(q1)?q1:s2>10&&isFinite(q2)?q2/2:isFinite(q3)?q3/3:NaN;G.exF=G.exF||{};const fh=G.exF[e.k]=(G.exF[e.k]||[]).filter(x=>now-x[0]<.16);fh.push([now,isFinite(qf)?1200*Math.log2(qf/f):NaN]);
     const NF=S.mode==='read'?5:3;const fv=fh.slice(-NF).map(x=>x[1]);const steadyP=fv.length>=NF&&fv.every(isFinite)&&(Math.max(...fv)-Math.min(...fv))<(S.mode==='read'?12:20)&&(S.mode!=='read'||Math.abs(fv.reduce((a,b)=>a+b,0)/fv.length)<32);
-    const there=(s1>12&&p1>mx-26)||(s2>14&&p2>mx-22&&((s1>4&&p1>mx-45)||s3>8))||(f<160&&s2>10&&s3>6&&Math.max(p2,p3)>mx-28);const rm=(k,v)=>{const h=G.exMin[k]=Array.isArray(G.exMin[k])?G.exMin[k]:[];h.push([now,v]);while(h.length&&now-h[0][0]>.35)h.shift();let mn=v;for(const x of h)if(x[1]<mn)mn=x[1];return mn;};
+    const there=(s1>12&&p1>mx-26)||(s2>14&&p2>mx-22&&((s1>4&&p1>mx-45)||s3>8))||(f<160&&s2>10&&s3>6&&Math.max(p2,p3)>mx-28)||(S.mode!=='read'&&f<220&&s2>10&&s3>8&&Math.max(p2,p3)>mx-32);const rm=(k,v)=>{const h=G.exMin[k]=Array.isArray(G.exMin[k])?G.exMin[k]:[];h.push([now,v]);while(h.length&&now-h[0][0]>.35)h.shift();let mn=v;for(const x of h)if(x[1]<mn)mn=x[1];return mn;};
     G.exSeen=G.exSeen||{};if(G.exSeen[e.k]==null)G.exSeen[e.k]=now;const fresh=S.mode!=='practice'||now-G.exSeen[e.k]>.08;
     const P1=Math.max(p1,mx-60,-110),P2=Math.max(p2,mx-60,-110);const m1=rm(e.k+'a',P1),m2=rm(e.k+'b',P2);
     const r1=P1-m1,r2=P2-m2;let r3=0;if(f*3<5200){const P3=Math.max(p3,mx-60,-110);r3=P3-rm(e.k+'h',P3);}
@@ -1465,15 +1465,22 @@ function checkExpect(){const ex=expNotes();if(!ex.length){mic.exOk={};return;}
     if(!steadyP&&!relax)up=false;
     G.exTh=G.exTh||{};if(there){mic.exPres=now;if(G.exTh[e.k]==null)G.exTh[e.k]=now;
       // the same pitch was already sounding (held note, repeated note, overtone of the previous note) and a new key strike starts now with this pitch rising: align to that strike
-      else if((mic.pkT0||-9)>G.exTh[e.k]+.03&&now-(mic.pkT0||-9)<.35&&riseB>=7)G.exTh[e.k]=Math.max(mic.pkT0,(mic.onsetT||mic.pkT0)-.04);}else G.exTh[e.k]=null;
+      else if((mic.pkT0||-9)>G.exTh[e.k]+.03&&now-(mic.pkT0||-9)<.35&&Math.max(riseB,r1)>=7)G.exTh[e.k]=Math.max(mic.pkT0,(mic.onsetT||mic.pkT0)-.04);}else G.exTh[e.k]=null;
     if(G.exTh[e.k]!=null&&!relax&&(S.mode==='read'||S.mode==='practice')){const lagOn=G.exTh[e.k]-Math.max(mic.pkT0||mic.onsetT||-9,mic.softOnT&&mic.softOnT<=G.exTh[e.k]+.02?mic.softOnT:-9);if((S.mode==='read'&&lagOn>.09)||lagOn<-.05)up=false;}
     if(f/2>=55){const [p0,f0]=bandPeak(f/2);const m0=rm(e.k+'c',p0);const fo=f/2;const subExp=ex.some(q=>{const qm=q.m!=null?q.m:midiOf(q.d)+(q.a||0);if(qm===m)return false;const fq=440*Math.pow(2,(qm-69)/12);for(let k=1;k<=6;k++)if(Math.abs(12*Math.log2(fo/(fq*k)))<.5)return true;return false;});if(up&&!subExp&&p0-f0>12&&p0-m0>=8&&p0>p1-12)up=false;}
     {// the same pitch was just counted (single note or part of a chord): it needs a new key strike that makes this pitch grow again
       let lt=mic.lastOf?mic.lastOf[m]:null;if(lt==null&&m===mic.lastEmit)lt=mic.lastT||0;
-      const slowM=S.mode==='practice'||S.mode==='read';if(lt!=null&&(slowM||!relax)&&(now-lt<.2||(mic.onsetT||0)<=lt||(mic.pkT0||0)<=lt+.005||(slowM&&now-lt<1.5&&(riseB<6||(mic.onR||0)<2))))up=false;}
+      // only when this pitch was the latest thing counted (another note counted after it means the hand has moved on)
+      if(lt!=null&&mic.lastOf){let lo=-9;for(const k in mic.lastOf)if(+k!==m&&mic.lastOf[k]>lo)lo=mic.lastOf[k];if(lo>lt+.05)lt=null;}
+      const slowM=S.mode==='practice'||S.mode==='read';if(lt!=null&&(slowM||!relax)&&(now-lt<.2||(mic.onsetT||0)<=lt||(mic.pkT0||0)<=lt+.005||(slowM&&now-lt<1.5&&(Math.max(riseB,r1)<6||(mic.onR||0)<2))))up=false;}
     if(!fresh&&!relax)up=false;
     // practice: the key strike must come after this note became the one to play (sound left over from the previous note, or its overtones, doesn't count)
-    if(S.mode==='practice'&&!relax&&G.advAT!=null&&(mic.pkT0||-9)<G.advAT-.02)up=false;
+    // practice: this note must get louder after it became the note to play (sound left over from the previous note, or its overtones, doesn't count).
+    // Measured on the spectrum, so fast legato playing works even when no separate key-strike is heard in the loudness.
+    G.exA=G.exA||{};const xa=G.exA[e.k]=G.exA[e.k]||[P1,P2];if(P1<xa[0])xa[0]=P1;if(P2<xa[1])xa[1]=P2;if(S.mode==='practice'&&!relax&&G.advAT!=null){
+      // is this pitch an overtone of a note that was just counted? then its sound may simply be left over: demand a new key strike that makes it grow
+      const ovt=(mic.rn||[]).some(x=>now-x.t<.6&&x.m!==m&&[12,19,24,28,31].includes(m-x.m));
+      if(ovt?!((mic.pkT0||-9)>G.advAT-.02&&riseB>=6):!(P1-xa[0]>=6||P2-xa[1]>=8))up=false;}
     G.exUp=G.exUp||{};if(there&&up){if(!mic.exOk[e.k])G.exUp[e.k]=now;}
     mic.exOk[e.k]=there&&up?(mic.exOk[e.k]||0)+1:0;
     if(mic.exOk[e.k]>=(relax?1:2)&&!acc.includes(m)){mic.exOk[e.k]=0;acc.push(m);accK.push(e.k);{const u=G.exUp[e.k]!=null?G.exUp[e.k]:now;const on=mic.onsetT||-9;accT.push(on>=u-.12&&on<=now?on-.01:u-.03);}}}
@@ -1518,6 +1525,8 @@ function micLoop(){
     // needs a real key strike: strong onset shortly before, not a voice glide or a decaying / held note
     const strong=(mic.onsetT||-9)>now-.3&&(mic.onR||0)>=2.2;if(!strong)hold=true;{const cl=(mic.candT||0)-(NS-1)*.017-(mic.onsetT||-9);if(cl>(S.mode==='read'?.09:.14))hold=true;}if(S.mode==='read'?riseT()>.09:(mic.pkT||0)-(mic.pkT0||0)>.1)hold=true;
     (mic.rn||[]).forEach(x=>{if(now-x.t>1.5)return;const dd=Math.abs(m-x.m);if((dd===0||dd===12||dd===19||dd===24)&&(mic.strongT||0)<=x.t+.08)hold=true;});
+    // practice / reading: the same pitch that was just counted needs a clear new key strike
+    if((S.mode==='practice'||S.mode==='read')&&mic.lastOf&&mic.lastOf[m]!=null){const lt=mic.lastOf[m];let lo=-9;for(const k in mic.lastOf)if(+k!==m&&mic.lastOf[k]>lo)lo=mic.lastOf[k];if(lo<=lt+.05&&now-lt<1.5&&!((mic.pkT0||-9)>lt+.05&&(mic.onR||0)>=3))hold=true;}
   }
   const fire=expMode?(mic.cnt>=NS&&mic.armed):((mic.cnt>=3&&mic.armed)||(mic.cnt>=6&&newPc&&gap>.15&&rc>.012));
   if(!hold&&m>0&&fire){mic.rn=(mic.rn||[]).filter(x=>now-x.t<2);mic.rn.push({m,t:now});(mic.lastOf=mic.lastOf||{})[m]=now;
