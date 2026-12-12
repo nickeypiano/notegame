@@ -301,6 +301,10 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 .lgrid.read5 .lcard{aspect-ratio:auto!important;padding:4px}
 @media (max-height:540px){.lgrid.read5{grid-auto-rows:clamp(64px,calc((100vh - 180px)/2),120px);gap:8px!important}#lvSel #lvNote{display:none}.lgrid.read5 .lcard span small{display:none}}
 .accBig{display:flex;align-items:baseline;justify-content:center;gap:2px;color:#f4845f;font-weight:900;line-height:1}.accBig b{font-size:64px}.accBig small{font-size:30px}.accBig span{font-size:16px;color:#a07f56;margin-left:10px;font-weight:700}
+.tctl{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--accent2);border-radius:999px;background:#fff;padding:2px 4px 2px 12px;font-weight:700;color:#8a6a43}
+.tctl button{-webkit-appearance:none;appearance:none;margin:0;border:none;width:34px;height:30px;border-radius:999px;background:var(--accent2);color:#fff;font-size:22px;font-weight:900;line-height:1;cursor:pointer;touch-action:none;font-family:inherit}
+.tctl button:active{transform:scale(.92)}.tctl b{min-width:34px;text-align:center;font-size:20px;color:#4a3b2a}.tctl .tl{font-size:15px}.tctl .to{font-size:12px;color:#b8a68c;margin:0 6px 0 2px;white-space:nowrap}
+@media (max-height:540px){.tctl button{width:28px;height:24px;font-size:18px}.tctl b{font-size:16px;min-width:28px}.tctl .to{display:none}}
 .scard3 .sbtn2{display:flex;gap:6px;width:100%;margin-top:2px}.scard3 .sbtn2 button{flex:1;border:none;border-radius:12px;padding:8px 4px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .scard3 .sbtn2 .p{background:#fbe3c2;color:#a0572f;box-shadow:0 3px 0 #ecc999}.scard3 .sbtn2 .f{background:#f4845f;color:#fff;box-shadow:0 3px 0 #c9603e}
 .scard3 .sbtn2 button:active{transform:translateY(2px);box-shadow:none}
@@ -1022,7 +1026,7 @@ function songSetup(){
   const L=songList();if(S.song>=L.length||!unlocked(S.song))S.song=0;const so=curSong();
   let h=S.mode==='rhythm'&&S.learn?LESSONS.map((l,i)=>`<button class="chip ${i===(S.les||0)?'on':''}" data-les="${i}">${l[0]}</button>`).join(''):S.mode==='rhythm'?`<button class="chip" id="lvBack">‹ 選關卡</button><span class="chip on">${S.rlv==='c'?'老師自訂':'第'+((S.rlv||0)+1)+'關 '+RLV[S.rlv||0]}</span>`+(S.rlv==='c'?`<button class="chip" id="rhyCustom">改拍子</button>`:'')+`<button class="chip" id="newRhy">換一個</button>`
    :`<button class="chip" id="pickSong" style="display:flex;align-items:center;gap:5px;font-size:16px">${NOTEI}<span>${L[S.song].name}</span><span style="display:flex">${miniStars(bestStars(S.song))}</span></button>`+`<span class="mseg"><button class="${S.mode==='practice'?'on':''}" data-md="practice">練習</button><button class="${S.mode==='perform'?'on':''}" data-md="perform">演奏</button></span>`+(L[S.song].random?`<button class="chip" id="newRhy">換一首</button>`:'')+(so.classic?'':clefChips())+(so.classic?`<span class="sep"></span>`+[['both','兩手一起'],['R','只練右手'],['L','只練左手']].map(([k,n])=>`<button class="chip ${(S.hand||'both')===k?'on':''}" data-hand="${k}">${n}</button>`).join(''):'');
-  if(S.mode!=='practice')h+=`<span class="sep"></span>`+TEMPOS.map((t,i)=>`<button class="chip ${i===S.tempo?'on':''}" data-t="${i}">${t.name}</button>`).join('')+`<button class="chip go" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg><span>開始</span></button>`;
+  if(S.mode!=='practice')h+=`<span class="sep"></span>`+(so.classic&&S.mode==='perform'?`<span class="tctl" title="每分鐘幾拍"><span class="tl">速度</span><button data-tc="-1" aria-label="慢一點">−</button><b id="tcv">${bpm()}</b><button data-tc="1" aria-label="快一點">＋</button><span class="to">原速 ${so.tempo}</span></span>`:TEMPOS.map((t,i)=>`<button class="chip ${i===S.tempo?'on':''}" data-t="${i}">${t.name}</button>`).join(''))+`<button class="chip go" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg><span>開始</span></button>`;
   if(S.mode!=='rhythm')h+=`<button class="chip" id="printBtn" title="印出樂譜" style="display:flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/></svg>列印</button>`;
   $('sub').innerHTML=h;bindClef();if($('lvBack')&&S.mode==='rhythm')$('lvBack').onclick=()=>showLevels('rhythm');if($('pickSong'))$('pickSong').onclick=()=>{if(curSong().classic)openClassic(true);else showSongs();};if($('printBtn'))$('printBtn').onclick=printSheet;
   $('sub').querySelectorAll('[data-les]').forEach(b=>b.onclick=()=>{S.les=+b.dataset.les;G.rhy=null;save();enterMode('rhythm');});
@@ -1033,6 +1037,11 @@ function songSetup(){
   $('sub').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(b.dataset.md!==S.mode)enterMode(b.dataset.md);});
   $('sub').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.song=+b.dataset.s;save();enterMode(S.mode);});
   $('sub').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tempo=+b.dataset.t;save();enterMode(S.mode);});
+  // classical pieces: tempo set freely (hold the button to keep changing)
+  $('sub').querySelectorAll('[data-tc]').forEach(b=>{let rep=null,first=null;const step=()=>{if(G.running)return;const so2=curSong();const lo=20,hi=Math.round(so2.tempo*1.2);S.ctempo=S.ctempo||{};const v=Math.max(lo,Math.min(hi,bpm()+(+b.dataset.tc)*2));S.ctempo[so2.name]=v;save();$('tcv').textContent=v;clearTimeout(G.tcT);G.tcT=setTimeout(()=>{if(!G.running&&S.mode==='perform')enterMode(S.mode);},900);};
+    const stop=()=>{clearTimeout(first);clearInterval(rep);first=rep=null;};
+    b.addEventListener('pointerdown',e=>{e.preventDefault();if(G.running){say('先按「停止」再調速度');return;}step();first=setTimeout(()=>{rep=setInterval(step,90);},400);});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));});
   if($('playBtn'))$('playBtn').onclick=()=>G.inDemo&&G.running?startPerform(false):G.running?stopPerform(true):startPerform(true);
   $('beats').style.visibility=S.mode!=='practice'?'visible':'hidden';G.mt=so.meter||4;beats(-1);
   $('listenTxt').textContent='聽示範';$('name').textContent='';
@@ -1042,7 +1051,7 @@ function songSetup(){
   if(S.mode==='practice'){say(oneHand()?(oneHand()==='R'?'先練右手！左手淡淡的不用彈':'先練左手！右手淡淡的不用彈'):so.grand?'左手右手都要看喔！':'跟著音符彈彈看！');highlightPractice();}
   else{say(S.mode==='rhythm'&&S.learn?`${LESSONS[S.les||0][0]}：${LESSONS[S.les||0][2]}（${LESSONS[S.les||0][1]}）`:S.mode==='rhythm'?'有音符的地方按一下！':'按「開始」，會先聽一次示範喔！');info(`${so.name}　每分鐘 ${bpm()} 拍　<span style="font-weight:600;color:#b8a68c">${so.classic?(oneHand()&&S.mode==='perform'?'分手練習：看正確率，兩手一起彈才拿星星':'三顆星：兩手一起彈對 90%・兩顆星 75%・一顆星 50%'):'三顆星：全部彈對'}</span>`);setOffset(G.fixX-14-X0);}
 }
-function bpm(){return Math.round(curSong().tempo*TEMPOS[S.tempo].f);}
+function bpm(){const so=curSong();if(so.classic){const c=S.ctempo&&S.ctempo[so.name];return c||Math.max(20,Math.round(so.tempo*.6));}return Math.round(so.tempo*TEMPOS[S.tempo].f);}
 function finalize(so){const tot={};so.notes.forEach(nt=>{const k=nt.staff||'t';tot[k]=tot[k]||0;nt.beat=tot[k];tot[k]+=nt.dur;});so.total=Math.max(...Object.values(tot));so.notes=so.notes.filter(n=>!(so.grand&&n.rest));so.notes.sort((a,b)=>a.beat-b.beat);return so;}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const MPATS=[[1,1,1,1],[2,1,1],[1,1,2],[2,2],[1,1,1,1],[1,.5,.5,1,1],[.5,.5,1,.5,.5,1]];
